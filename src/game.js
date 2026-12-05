@@ -314,6 +314,23 @@ function bindEvents() {
   // Keyboard controls (Arrows / WASD / Backspace / Escape / focus-safe Enter & Space)
   window.addEventListener('keydown', handleKeyDown);
 
+  // Receive forwarded keyboard events from the Playroom hub (fixes iPad Magic Keyboard inside iframe)
+  window.addEventListener('message', (event) => {
+    if (event.origin !== window.location.origin) return;
+    const data = event.data;
+    if (!data || data.type !== 'playroom-keydown') return;
+    handleKeyDown({
+      key: typeof data.key === 'string' ? data.key : '',
+      code: typeof data.code === 'string' ? data.code : '',
+      keyCode: Number.isInteger(data.keyCode) ? data.keyCode : 0,
+      repeat: Boolean(data.repeat),
+      metaKey: Boolean(data.metaKey),
+      ctrlKey: Boolean(data.ctrlKey),
+      altKey: Boolean(data.altKey),
+      preventDefault() {},
+    });
+  });
+
   // Resize & ResizeObserver trail + sprite repositioning (Bug #2)
   window.addEventListener('resize', scheduleStageReposition);
   if (typeof ResizeObserver === 'function' && dom.mazeBoard) {
@@ -324,6 +341,52 @@ function bindEvents() {
   }
 }
 
+function resolveDirectionFromKey(e) {
+  const keyMap = {
+    ArrowUp: 'up',
+    Up: 'up',
+    UIKeyInputUpArrow: 'up',
+    w: 'up',
+    W: 'up',
+    ArrowDown: 'down',
+    Down: 'down',
+    UIKeyInputDownArrow: 'down',
+    s: 'down',
+    S: 'down',
+    ArrowLeft: 'left',
+    Left: 'left',
+    UIKeyInputLeftArrow: 'left',
+    a: 'left',
+    A: 'left',
+    ArrowRight: 'right',
+    Right: 'right',
+    UIKeyInputRightArrow: 'right',
+    d: 'right',
+    D: 'right',
+  };
+  if (keyMap[e.key]) return keyMap[e.key];
+
+  const codeMap = {
+    ArrowUp: 'up',
+    KeyW: 'up',
+    ArrowDown: 'down',
+    KeyS: 'down',
+    ArrowLeft: 'left',
+    KeyA: 'left',
+    ArrowRight: 'right',
+    KeyD: 'right',
+  };
+  if (codeMap[e.code]) return codeMap[e.code];
+
+  const keyCodeMap = {
+    38: 'up',
+    40: 'down',
+    37: 'left',
+    39: 'right',
+  };
+  return keyCodeMap[e.keyCode] || null;
+}
+
 function handleKeyDown(e) {
   if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
 
@@ -332,22 +395,8 @@ function handleKeyDown(e) {
     active && (active.matches?.(TEXT_INPUT_SELECTOR) || active.isContentEditable)
   );
 
-  const keyMap = {
-    ArrowUp: 'up',
-    w: 'up',
-    W: 'up',
-    ArrowDown: 'down',
-    s: 'down',
-    S: 'down',
-    ArrowLeft: 'left',
-    a: 'left',
-    A: 'left',
-    ArrowRight: 'right',
-    d: 'right',
-    D: 'right',
-  };
-
-  if (keyMap[e.key]) {
+  const dir = resolveDirectionFromKey(e);
+  if (dir) {
     if (isTextInput) return;
     e.preventDefault();
     if (
@@ -359,20 +408,19 @@ function handleKeyDown(e) {
     ) {
       active.blur();
     }
-    const dir = keyMap[e.key];
     flashButton(document.getElementById(`btn-${dir}`));
     queueMove(dir);
     return;
   }
 
-  if (e.key === 'Backspace') {
+  if (e.key === 'Backspace' || e.code === 'Backspace' || e.keyCode === 8) {
     if (isTextInput) return;
     e.preventDefault();
     undoMove();
     return;
   }
 
-  if (e.key === 'Escape' || e.key === 'Esc') {
+  if (e.key === 'Escape' || e.key === 'Esc' || e.code === 'Escape' || e.keyCode === 27) {
     if (isTextInput) return;
     if (state.phase === 'PLANNING' && state.moveQueue.length > 0) {
       e.preventDefault();
@@ -381,7 +429,15 @@ function handleKeyDown(e) {
     return;
   }
 
-  if (e.key === 'Enter' || e.key === ' ') {
+  if (
+    e.key === 'Enter' ||
+    e.key === ' ' ||
+    e.key === 'Spacebar' ||
+    e.code === 'Enter' ||
+    e.code === 'Space' ||
+    e.keyCode === 13 ||
+    e.keyCode === 32
+  ) {
     if (isTextInput) return;
 
     // Bug #3 Fix: Do NOT hijack Enter/Space when another interactive control is focused
