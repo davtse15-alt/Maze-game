@@ -1,0 +1,690 @@
+/* ==========================================================================
+   Little Steps Maze — World & Holiday Level Themes
+   Decoupled world palette tokens, dual-compatible board/tile styles,
+   storybook skyline backdrop, wall landmark decor, and GPU ambient effects.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. World Palette Tokens (:root defaults to London + 5 body[data-world])
+      All 17 Contract #2 tokens + legacy styles.css compatibility aliases.
+      Motor-memory tokens (--dir-*, --go-*) are intentionally NOT modified.
+   -------------------------------------------------------------------------- */
+
+:root {
+  /* Contract #2 Required Tokens (defaults to London) */
+  --bg-top: #cbe1f5;
+  --bg-bottom: #ebf1f6;
+  --surface: #fffdf9;
+  --accent: #b8212f;
+  --accent-soft: #fbe5e7;
+  --board-frame: #4d688a;
+  --board-frame-shadow: #324966;
+  --tile-path: #d4c4a8;
+  --tile-path-alt: #c5b394;
+  --tile-wall-top: #345173;
+  --tile-wall-side: #223752;
+  --tile-wall-border: #1a2b42;
+  --tile-start: #b5d8c4;
+  --tile-goal: #ebd083;
+  --trail-dot: rgba(42, 62, 88, 0.45);
+  --world-badge-bg: #b8212f;
+  --world-badge-text: #ffffff;
+
+  /* Legacy styles.css Compatibility Aliases */
+  --bg-page: var(--bg-top);
+  --bg-accent-blob-1: rgba(184, 33, 47, 0.1);
+  --bg-accent-blob-2: rgba(88, 140, 196, 0.2);
+  --surface-card: var(--surface);
+  --surface-card-border: #c9d8e6;
+  --surface-shadow: 0 10px 26px rgba(35, 55, 82, 0.12);
+  --text-primary: #233142;
+  --text-secondary: #526377;
+  --tile-path-a: var(--tile-path);
+  --tile-path-b: var(--tile-path-alt);
+  --wall-top: var(--tile-wall-top);
+  --wall-side: var(--tile-wall-side);
+  --wall-highlight: #4e7096;
+  --wall-detail: #2b4563;
+}
+
+body[data-world="london"] {
+  /* Contract #2 Required Tokens */
+  --bg-top: #cbe1f5;
+  --bg-bottom: #ebf1f6;
+  --surface: #fffdf9;
+  --accent: #b8212f;
+  --accent-soft: #fbe5e7;
+  --board-frame: #4d688a;
+  --board-frame-shadow: #324966;
+  --tile-path: #d4c4a8;
+  --tile-path-alt: #c5b394;
+  --tile-wall-top: #345173;
+  --tile-wall-side: #223752;
+  --tile-wall-border: #1a2b42;
+  --tile-start: #b5d8c4;
+  --tile-goal: #ebd083;
+  --trail-dot: rgba(42, 62, 88, 0.45);
+  --world-badge-bg: #b8212f;
+  --world-badge-text: #ffffff;
+
+  /* Legacy styles.css Compatibility Aliases */
+  --bg-page: var(--bg-top);
+  --bg-accent-blob-1: rgba(184, 33, 47, 0.1);
+  --bg-accent-blob-2: rgba(88, 140, 196, 0.2);
+  --surface-card: var(--surface);
+  --surface-card-border: #c9d8e6;
+  --surface-shadow: 0 10px 26px rgba(35, 55, 82, 0.12);
+  --text-primary: #233142;
+  --text-secondary: #526377;
+  --tile-path-a: var(--tile-path);
+  --tile-path-b: var(--tile-path-alt);
+  --wall-top: var(--tile-wall-top);
+  --wall-side: var(--tile-wall-side);
+  --wall-highlight: #4e7096;
+  --wall-detail: #2b4563;
+}
+
+body[data-world="san-francisco"] {
+  /* Contract #2 Required Tokens */
+  --bg-top: #c5e6f8;
+  --bg-bottom: #fce4cb;
+  --surface: #fffdf9;
+  --accent: #b83a1d;
+  --accent-soft: #fceae3;
+  --board-frame: #3f7387;
+  --board-frame-shadow: #2a5263;
+  --tile-path: #bcc7d1;
+  --tile-path-alt: #abb8c4;
+  --tile-wall-top: #9b341a;
+  --tile-wall-side: #6d210e;
+  --tile-wall-border: #521608;
+  --tile-start: #a8d0c7;
+  --tile-goal: #eccc7a;
+  --trail-dot: rgba(130, 48, 26, 0.42);
+  --world-badge-bg: #b83a1d;
+  --world-badge-text: #ffffff;
+
+  /* Legacy styles.css Compatibility Aliases */
+  --bg-page: var(--bg-top);
+  --bg-accent-blob-1: rgba(255, 180, 112, 0.34);
+  --bg-accent-blob-2: rgba(92, 175, 206, 0.26);
+  --surface-card: var(--surface);
+  --surface-card-border: #e5cec0;
+  --surface-shadow: 0 10px 26px rgba(122, 54, 28, 0.11);
+  --text-primary: #2c2b2b;
+  --text-secondary: #5e5b59;
+  --tile-path-a: var(--tile-path);
+  --tile-path-b: var(--tile-path-alt);
+  --wall-top: var(--tile-wall-top);
+  --wall-side: var(--tile-wall-side);
+  --wall-highlight: #bc5135;
+  --wall-detail: #852c15;
+}
+
+body[data-world="new-york"] {
+  /* Contract #2 Required Tokens */
+  --bg-top: #cfe3f7;
+  --bg-bottom: #f5e8cc;
+  --surface: #fffdf8;
+  --accent: #18665c;
+  --accent-soft: #e0f2ef;
+  --board-frame: #2b7f74;
+  --board-frame-shadow: #1b5c53;
+  --tile-path: #ccc2b2;
+  --tile-path-alt: #bdb19e;
+  --tile-wall-top: #634c43;
+  --tile-wall-side: #44322b;
+  --tile-wall-border: #30221d;
+  --tile-start: #aed6ca;
+  --tile-goal: #eecd78;
+  --trail-dot: rgba(74, 54, 46, 0.44);
+  --world-badge-bg: #18665c;
+  --world-badge-text: #ffffff;
+
+  /* Legacy styles.css Compatibility Aliases */
+  --bg-page: var(--bg-top);
+  --bg-accent-blob-1: rgba(245, 198, 92, 0.28);
+  --bg-accent-blob-2: rgba(46, 168, 152, 0.2);
+  --surface-card: var(--surface);
+  --surface-card-border: #ded4c3;
+  --surface-shadow: 0 10px 26px rgba(68, 52, 43, 0.12);
+  --text-primary: #2b2623;
+  --text-secondary: #5e554f;
+  --tile-path-a: var(--tile-path);
+  --tile-path-b: var(--tile-path-alt);
+  --wall-top: var(--tile-wall-top);
+  --wall-side: var(--tile-wall-side);
+  --wall-highlight: #7e6459;
+  --wall-detail: #523d35;
+}
+
+body[data-world="singapore"] {
+  /* Contract #2 Required Tokens */
+  --bg-top: #f4d4e6;
+  --bg-bottom: #cfeaf5;
+  --surface: #fffdfb;
+  --accent: #a62165;
+  --accent-soft: #fce6f2;
+  --board-frame: #943165;
+  --board-frame-shadow: #691e46;
+  --tile-path: #dbc3a7;
+  --tile-path-alt: #ccb090;
+  --tile-wall-top: #175c61;
+  --tile-wall-side: #0e3f44;
+  --tile-wall-border: #092d30;
+  --tile-start: #b5d8c9;
+  --tile-goal: #f0cf7a;
+  --trail-dot: rgba(128, 36, 84, 0.42);
+  --world-badge-bg: #a62165;
+  --world-badge-text: #ffffff;
+
+  /* Legacy styles.css Compatibility Aliases */
+  --bg-page: var(--bg-top);
+  --bg-accent-blob-1: rgba(240, 118, 178, 0.26);
+  --bg-accent-blob-2: rgba(78, 204, 198, 0.24);
+  --surface-card: var(--surface);
+  --surface-card-border: #e6c7da;
+  --surface-shadow: 0 10px 26px rgba(105, 34, 72, 0.12);
+  --text-primary: #2a2433;
+  --text-secondary: #5e546b;
+  --tile-path-a: var(--tile-path);
+  --tile-path-b: var(--tile-path-alt);
+  --wall-top: var(--tile-wall-top);
+  --wall-side: var(--tile-wall-side);
+  --wall-highlight: #297a80;
+  --wall-detail: #124c51;
+}
+
+body[data-world="north-pole"] {
+  /* Contract #2 Required Tokens */
+  --bg-top: #1b3a5e;
+  --bg-bottom: #2c5882;
+  --surface: #f5f9ff;
+  --accent: #b31f2d;
+  --accent-soft: #fbe4e7;
+  --board-frame: #bd2836;
+  --board-frame-shadow: #8a1824;
+  --tile-path: #a8c4de;
+  --tile-path-alt: #96b5d4;
+  --tile-wall-top: #1b5940;
+  --tile-wall-side: #103c2a;
+  --tile-wall-border: #09291c;
+  --tile-start: #9ecdbb;
+  --tile-goal: #ebd083;
+  --trail-dot: rgba(26, 74, 114, 0.46);
+  --world-badge-bg: #b31f2d;
+  --world-badge-text: #ffffff;
+
+  /* Legacy styles.css Compatibility Aliases */
+  --bg-page: var(--bg-top);
+  --bg-accent-blob-1: rgba(92, 224, 188, 0.22);
+  --bg-accent-blob-2: rgba(255, 214, 112, 0.16);
+  --surface-card: var(--surface);
+  --surface-card-border: #c5d8ec;
+  --surface-shadow: 0 12px 30px rgba(9, 22, 40, 0.32);
+  --text-primary: #1b2e47;
+  --text-secondary: #4d627d;
+  --tile-path-a: var(--tile-path);
+  --tile-path-b: var(--tile-path-alt);
+  --wall-top: var(--tile-wall-top);
+  --wall-side: var(--tile-wall-side);
+  --wall-highlight: #2b7858;
+  --wall-detail: #144933;
+}
+
+/* --------------------------------------------------------------------------
+   2. World Page Background & Chromatic Transitions
+   -------------------------------------------------------------------------- */
+
+body[data-world] {
+  background-color: var(--bg-bottom);
+  background-image:
+    radial-gradient(circle at 12% 16%, var(--bg-accent-blob-1) 0%, transparent 42%),
+    radial-gradient(circle at 88% 82%, var(--bg-accent-blob-2) 0%, transparent 44%),
+    linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+  color: var(--text-primary);
+}
+
+/* --------------------------------------------------------------------------
+   3. Dual-Compatible Maze Tiles (.maze-tile & legacy .tile)
+   -------------------------------------------------------------------------- */
+
+.maze-tile,
+.tile {
+  position: relative;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* Walkable Path Tiles */
+.maze-tile.path,
+.maze-tile[data-type="path"],
+.tile.path-a {
+  background: var(--tile-path);
+}
+
+.maze-tile.path.alt,
+.maze-tile.path-alt,
+.maze-tile.path-b,
+.maze-tile[data-type="path"].alt,
+.maze-tile[data-type="path"].path-alt,
+.tile.path-b {
+  background: var(--tile-path-alt);
+}
+
+/* Start & Goal Tiles */
+.maze-tile.start,
+.maze-tile[data-type="start"],
+.tile.start-tile {
+  background: var(--tile-start);
+  box-shadow: inset 0 0 0 3px rgba(34, 128, 86, 0.3);
+}
+
+.maze-tile.goal,
+.maze-tile[data-type="goal"],
+.tile.goal-tile {
+  background: var(--tile-goal);
+  box-shadow: inset 0 0 0 3px rgba(214, 146, 18, 0.38);
+}
+
+/* Tactile 3D Solid Wall Tiles */
+.maze-tile.wall,
+.maze-tile[data-type="wall"],
+.tile.wall {
+  background: var(--tile-wall-top);
+  box-shadow:
+    inset 0 0 0 2px var(--tile-wall-border),
+    inset 0 6px 0 var(--wall-highlight),
+    inset 0 -7px 0 var(--tile-wall-side);
+  overflow: hidden;
+}
+
+.maze-tile.wall::after,
+.maze-tile[data-type="wall"]::after {
+  content: '';
+  position: absolute;
+  width: 44%;
+  height: 34%;
+  border-radius: 999px;
+  background: var(--wall-detail);
+  opacity: 0.42;
+  top: 29%;
+  left: 28%;
+  pointer-events: none;
+}
+
+/* Suppress generic pebble detail when a landmark wall prop is rendered */
+.maze-tile.wall:has(.wall-decor)::after,
+.maze-tile[data-type="wall"]:has(.wall-decor)::after,
+.maze-tile.wall.has-decor::after,
+.maze-tile[data-type="wall"].has-decor::after,
+.tile.wall:has(.wall-decor)::after,
+.tile.wall.has-decor::after {
+  opacity: 0;
+}
+
+/* --------------------------------------------------------------------------
+   4. World Badge, World Picker Active Accent & Trail Integration
+   -------------------------------------------------------------------------- */
+
+#world-label,
+.world-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--world-badge-bg);
+  color: var(--world-badge-text);
+  font-weight: 700;
+  font-size: 0.92rem;
+  padding: 4px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+}
+
+.world-btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text-primary);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.trail-mark {
+  background: var(--trail-dot);
+}
+
+.trail-mark:has(svg),
+.trail-mark.has-svg {
+  background: transparent;
+  color: var(--trail-dot);
+}
+
+/* --------------------------------------------------------------------------
+   5. World Skyline Backdrop Banner (.world-backdrop)
+   -------------------------------------------------------------------------- */
+
+.world-backdrop {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  height: clamp(64px, 10vw, 98px);
+  border-radius: 20px;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+  border: 2px solid var(--surface-card-border);
+  box-shadow: var(--surface-shadow);
+  flex-shrink: 0;
+}
+
+.world-backdrop svg,
+.world-backdrop-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (max-height: 760px) {
+  .world-backdrop {
+    height: 64px;
+    border-radius: 16px;
+  }
+}
+
+@media (max-width: 520px) {
+  .world-backdrop {
+    height: 58px;
+    border-radius: 14px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   6. Deterministic Wall Landmark Decor (.wall-decor)
+   -------------------------------------------------------------------------- */
+
+.wall-decor {
+  position: relative;
+  z-index: 1;
+  width: 74%;
+  height: 74%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.28));
+}
+
+.wall-decor svg,
+.wall-decor-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* --------------------------------------------------------------------------
+   7. Pure-CSS GPU-Composited Ambient Effects
+      Uses theme-* prefixed @keyframes and pointer-events: none.
+   -------------------------------------------------------------------------- */
+
+.ambient-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 15;
+}
+
+.world-backdrop .ambient-layer,
+.maze-frame .ambient-layer {
+  position: absolute;
+  z-index: 5;
+  border-radius: inherit;
+}
+
+/* Ambient: None */
+.ambient-none,
+.ambient-layer[data-ambient="none"] {
+  opacity: 0;
+}
+
+.ambient-none::before,
+.ambient-none::after,
+.ambient-layer[data-ambient="none"]::before,
+.ambient-layer[data-ambient="none"]::after {
+  content: none;
+  animation: none;
+}
+
+/* Defensive overflow clipping for standalone ambient modifier classes */
+.ambient-snow,
+.ambient-sparkles,
+.ambient-clouds {
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Zero-specificity containing block so standalone ambient elements clip ::before/::after without overriding .ambient-layer */
+:where(.ambient-snow, .ambient-sparkles, .ambient-clouds) {
+  position: relative;
+}
+
+/* Ambient: North Pole Gentle Snowfall */
+
+.ambient-snow::before,
+.ambient-snow::after,
+.ambient-layer[data-ambient="snow"]::before,
+.ambient-layer[data-ambient="snow"]::after {
+  content: '';
+  position: absolute;
+  left: -24px;
+  right: -24px;
+  bottom: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.ambient-snow::before,
+.ambient-layer[data-ambient="snow"]::before {
+  top: -240px;
+  opacity: 0.72;
+  background-image:
+    radial-gradient(4px 4px at 28px 36px, rgba(255, 255, 255, 0.95) 50%, transparent 100%),
+    radial-gradient(3px 3px at 104px 84px, rgba(255, 255, 255, 0.85) 50%, transparent 100%),
+    radial-gradient(4.5px 4.5px at 178px 42px, rgba(255, 255, 255, 0.9) 50%, transparent 100%),
+    radial-gradient(3.5px 3.5px at 66px 168px, rgba(255, 255, 255, 0.88) 50%, transparent 100%),
+    radial-gradient(4px 4px at 146px 194px, rgba(255, 255, 255, 0.92) 50%, transparent 100%),
+    radial-gradient(3px 3px at 214px 136px, rgba(255, 255, 255, 0.82) 50%, transparent 100%);
+  background-size: 240px 240px;
+  animation: theme-snow-slow 11s linear infinite;
+}
+
+.ambient-snow::after,
+.ambient-layer[data-ambient="snow"]::after {
+  top: -170px;
+  opacity: 0.48;
+  background-image:
+    radial-gradient(2.5px 2.5px at 22px 48px, rgba(235, 246, 255, 0.9) 50%, transparent 100%),
+    radial-gradient(2px 2px at 88px 26px, rgba(255, 255, 255, 0.85) 50%, transparent 100%),
+    radial-gradient(2.5px 2.5px at 136px 96px, rgba(235, 246, 255, 0.85) 50%, transparent 100%),
+    radial-gradient(2px 2px at 54px 138px, rgba(255, 255, 255, 0.8) 50%, transparent 100%),
+    radial-gradient(2.5px 2.5px at 154px 152px, rgba(255, 255, 255, 0.88) 50%, transparent 100%);
+  background-size: 170px 170px;
+  animation: theme-snow-fast 16s linear infinite;
+}
+
+/* Ambient: Singapore Garden Sparkles */
+
+.ambient-sparkles::before,
+.ambient-sparkles::after,
+.ambient-layer[data-ambient="sparkles"]::before,
+.ambient-layer[data-ambient="sparkles"]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.ambient-sparkles::before,
+.ambient-layer[data-ambient="sparkles"]::before {
+  background-image:
+    radial-gradient(3.5px 3.5px at 42px 58px, rgba(255, 224, 130, 0.85) 45%, transparent 100%),
+    radial-gradient(3px 3px at 148px 118px, rgba(255, 168, 214, 0.78) 45%, transparent 100%),
+    radial-gradient(4px 4px at 236px 64px, rgba(255, 224, 130, 0.82) 45%, transparent 100%),
+    radial-gradient(3px 3px at 96px 218px, rgba(168, 240, 232, 0.8) 45%, transparent 100%),
+    radial-gradient(3.5px 3.5px at 212px 232px, rgba(255, 168, 214, 0.75) 45%, transparent 100%);
+  background-size: 280px 280px;
+  animation: theme-sparkle-twinkle 3.8s ease-in-out infinite alternate;
+}
+
+.ambient-sparkles::after,
+.ambient-layer[data-ambient="sparkles"]::after {
+  background-image:
+    radial-gradient(2.5px 2.5px at 32px 136px, rgba(255, 168, 214, 0.75) 45%, transparent 100%),
+    radial-gradient(3px 3px at 114px 46px, rgba(255, 224, 130, 0.8) 45%, transparent 100%),
+    radial-gradient(2.5px 2.5px at 182px 164px, rgba(168, 240, 232, 0.78) 45%, transparent 100%),
+    radial-gradient(3px 3px at 78px 186px, rgba(255, 224, 130, 0.75) 45%, transparent 100%);
+  background-size: 210px 210px;
+  animation: theme-sparkle-twinkle 5.2s ease-in-out infinite alternate-reverse;
+}
+
+/* Ambient: London & San Francisco Drifting Sky Clouds */
+
+.ambient-clouds::before,
+.ambient-clouds::after,
+.ambient-layer[data-ambient="clouds"]::before,
+.ambient-layer[data-ambient="clouds"]::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -640px;
+  right: 0;
+  height: 40%;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.ambient-clouds::before,
+.ambient-layer[data-ambient="clouds"]::before {
+  opacity: 0.34;
+  background-image:
+    radial-gradient(88px 28px at 120px 44px, rgba(255, 255, 255, 0.9) 40%, transparent 100%),
+    radial-gradient(64px 22px at 166px 36px, rgba(255, 255, 255, 0.85) 40%, transparent 100%),
+    radial-gradient(96px 30px at 420px 76px, rgba(255, 255, 255, 0.85) 40%, transparent 100%);
+  background-size: 640px 140px;
+  background-repeat: repeat-x;
+  animation: theme-cloud-drift-slow 56s linear infinite;
+}
+
+.ambient-clouds::after,
+.ambient-layer[data-ambient="clouds"]::after {
+  opacity: 0.24;
+  background-image:
+    radial-gradient(76px 24px at 260px 58px, rgba(255, 255, 255, 0.85) 40%, transparent 100%),
+    radial-gradient(84px 26px at 560px 38px, rgba(255, 255, 255, 0.82) 40%, transparent 100%);
+  background-size: 640px 120px;
+  background-repeat: repeat-x;
+  animation: theme-cloud-drift-fast 40s linear infinite;
+}
+
+/* Theme-Prefixed Keyframes */
+@keyframes theme-snow-slow {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(16px, 120px, 0);
+  }
+  100% {
+    transform: translate3d(0, 240px, 0);
+  }
+}
+
+@keyframes theme-snow-fast {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-12px, 85px, 0);
+  }
+  100% {
+    transform: translate3d(0, 170px, 0);
+  }
+}
+
+@keyframes theme-sparkle-twinkle {
+  0% {
+    opacity: 0.18;
+  }
+  100% {
+    opacity: 0.65;
+  }
+}
+
+@keyframes theme-cloud-drift-slow {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(640px, 0, 0);
+  }
+}
+
+@keyframes theme-cloud-drift-fast {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(640px, 0, 0);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   8. Reduced Motion Accessibility
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-snow::before,
+  .ambient-snow::after,
+  .ambient-layer[data-ambient="snow"]::before,
+  .ambient-layer[data-ambient="snow"]::after,
+  .ambient-sparkles::before,
+  .ambient-sparkles::after,
+  .ambient-layer[data-ambient="sparkles"]::before,
+  .ambient-layer[data-ambient="sparkles"]::after,
+  .ambient-clouds::before,
+  .ambient-clouds::after,
+  .ambient-layer[data-ambient="clouds"]::before,
+  .ambient-layer[data-ambient="clouds"]::after {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .ambient-snow::before,
+  .ambient-snow::after,
+  .ambient-layer[data-ambient="snow"]::before,
+  .ambient-layer[data-ambient="snow"]::after {
+    top: 0;
+    opacity: 0.38;
+  }
+
+  .ambient-sparkles::before,
+  .ambient-sparkles::after,
+  .ambient-layer[data-ambient="sparkles"]::before,
+  .ambient-layer[data-ambient="sparkles"]::after {
+    opacity: 0.32;
+  }
+
+  body[data-world],
+  .maze-frame,
+  .maze-tile,
+  .tile {
+    transition: none !important;
+  }
+}

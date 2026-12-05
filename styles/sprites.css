@@ -1,0 +1,1452 @@
+/* ==========================================================================
+   Little Steps Maze — Articulated Sprites & Expressive Animations (M1)
+   Loaded AFTER styles.css and styles/themes.css.
+
+   5-Layer Non-Conflicting Transform Stack:
+     Layer 0: #player-sprite                (JS inline translate3d — UNTOUCHED here)
+     Layer 1: #player-sprite .sprite-inner  (directional lean, resetting hop/poof, halos)
+     Layer 2: #player-sprite .sprite-svg    (horizontal facing flip ONLY: scaleX(±1))
+     Layer 3: .body-group & .ground-shadow  (character locomotion, idle, bonk, celebrate)
+     Layer 4: articulated limb/part <g>s    (.leg-*, .arm-*, .ears-group, .tail-group,
+                                             .head-group, .jetpack-flame, .numberling,
+                                             .numberling-flip, .eye-blink)
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Base SVG Defaults (Applies to BOTH .char-preview and #player-sprite)
+   -------------------------------------------------------------------------- */
+
+.sprite-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.sprite-svg .face-idle {
+  display: inline;
+  opacity: 1;
+}
+
+.sprite-svg .face-walking,
+.sprite-svg .face-bonk,
+.sprite-svg .face-celebrate {
+  display: none;
+  opacity: 0;
+}
+
+.sprite-svg .jetpack-flame {
+  opacity: 0;
+  transform: scaleY(0.2);
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  transition: opacity 0.14s ease;
+}
+
+/* Cross-browser SVG pivot geometry */
+.sprite-svg .body-group {
+  transform-box: view-box;
+  transform-origin: 50px 86px;
+}
+
+.sprite-svg .ground-shadow {
+  transform-box: view-box;
+  transform-origin: 50px 90px;
+}
+
+.sprite-svg .leg-left,
+.sprite-svg .leg-right {
+  transform-box: fill-box;
+  transform-origin: 50% 12%;
+}
+
+.sprite-svg .arm-left {
+  transform-box: fill-box;
+  transform-origin: 85% 22%;
+}
+
+.sprite-svg .arm-right {
+  transform-box: fill-box;
+  transform-origin: 15% 22%;
+}
+
+.sprite-svg .ears-group {
+  transform-box: fill-box;
+  transform-origin: 50% 92%;
+}
+
+.sprite-svg .ear-left {
+  transform-box: fill-box;
+  transform-origin: 55% 95%;
+}
+
+.sprite-svg .ear-right {
+  transform-box: fill-box;
+  transform-origin: 45% 95%;
+}
+
+.sprite-svg .tail-group {
+  transform-box: fill-box;
+  transform-origin: 90% 55%;
+}
+
+.sprite-svg .head-group {
+  transform-box: fill-box;
+  transform-origin: 50% 82%;
+}
+
+.sprite-svg .jetpack-group {
+  transform-box: fill-box;
+  transform-origin: 80% 50%;
+}
+
+.sprite-svg .numberling {
+  transform-box: fill-box;
+  transform-origin: 50% 75%;
+}
+
+.sprite-svg .numberling-flip {
+  transform-box: view-box;
+  transform-origin: 50px 14px;
+}
+
+.sprite-svg .face-idle .eye-blink {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+/* --------------------------------------------------------------------------
+   2. Layer 1 (.sprite-inner) & Layer 2 (.sprite-svg) — Facing & Direction
+   -------------------------------------------------------------------------- */
+
+#player-sprite .sprite-inner {
+  position: relative;
+  width: 88%;
+  height: 88%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: none;
+  filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.28))
+    drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.44));
+  transition: transform 0.16s ease, filter 0.2s ease;
+}
+
+/* Explicitly neutralize legacy styles.css (.player-sprite[data-facing="left"] .sprite-inner) */
+#player-sprite[data-facing="left"] .sprite-inner,
+#player-sprite[data-facing="right"] .sprite-inner {
+  transform: none;
+}
+
+/* Layer 1: Subtle directional walking lean/posture (never collides with Layer 2 flip) */
+#player-sprite[data-state="walking"][data-dir="up"] .sprite-inner {
+  transform: translateY(-3px) scale(0.96, 1.04);
+}
+
+#player-sprite[data-state="walking"][data-dir="down"] .sprite-inner {
+  transform: translateY(3px) scale(1.04, 0.97);
+}
+
+#player-sprite[data-state="walking"][data-dir="right"] .sprite-inner {
+  transform: rotate(3deg);
+}
+
+#player-sprite[data-state="walking"][data-dir="left"] .sprite-inner {
+  transform: rotate(-3deg);
+}
+
+/* Layer 2: Horizontal facing flip ONLY on .sprite-svg (keeps .bonk-stars un-mirrored) */
+#player-sprite .sprite-svg,
+#player-sprite[data-facing="right"] .sprite-svg {
+  transform: scaleX(1);
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+#player-sprite[data-facing="left"] .sprite-svg {
+  transform: scaleX(-1);
+}
+
+/* Counter-flip Numberblock numeral when facing left so digits 2-7 stay upright */
+#player-sprite[data-char="numberblock"][data-facing="left"] .numberling-flip {
+  transform-box: view-box;
+  transform-origin: 50px 14px;
+  transform: scaleX(-1);
+}
+
+/* --------------------------------------------------------------------------
+   3. State-Reactive Facial Expression Switching
+   -------------------------------------------------------------------------- */
+
+#player-sprite[data-state="idle"] .face-idle {
+  display: inline;
+  opacity: 1;
+}
+
+#player-sprite[data-state="idle"] .face-walking,
+#player-sprite[data-state="idle"] .face-bonk,
+#player-sprite[data-state="idle"] .face-celebrate {
+  display: none;
+  opacity: 0;
+}
+
+#player-sprite[data-state="walking"] .face-walking {
+  display: inline;
+  opacity: 1;
+}
+
+#player-sprite[data-state="walking"] .face-idle,
+#player-sprite[data-state="walking"] .face-bonk,
+#player-sprite[data-state="walking"] .face-celebrate {
+  display: none;
+  opacity: 0;
+}
+
+#player-sprite[data-state="bonk"] .face-bonk {
+  display: inline;
+  opacity: 1;
+}
+
+#player-sprite[data-state="bonk"] .face-idle,
+#player-sprite[data-state="bonk"] .face-walking,
+#player-sprite[data-state="bonk"] .face-celebrate {
+  display: none;
+  opacity: 0;
+}
+
+#player-sprite[data-state="celebrate"] .face-celebrate {
+  display: inline;
+  opacity: 1;
+}
+
+#player-sprite[data-state="celebrate"] .face-idle,
+#player-sprite[data-state="celebrate"] .face-walking,
+#player-sprite[data-state="celebrate"] .face-bonk {
+  display: none;
+  opacity: 0;
+}
+
+#player-sprite[data-state="resetting"] .face-walking {
+  display: inline;
+  opacity: 1;
+}
+
+#player-sprite[data-state="resetting"] .face-idle,
+#player-sprite[data-state="resetting"] .face-bonk,
+#player-sprite[data-state="resetting"] .face-celebrate {
+  display: none;
+  opacity: 0;
+}
+
+/* --------------------------------------------------------------------------
+   4. Idle State Animations (#player-sprite[data-state="idle"])
+   -------------------------------------------------------------------------- */
+
+#player-sprite[data-state="idle"] .body-group {
+  animation: spriteIdleBreath 2.2s ease-in-out infinite;
+}
+
+#player-sprite[data-state="idle"] .ground-shadow {
+  animation: spriteIdleShadow 2.2s ease-in-out infinite;
+}
+
+#player-sprite[data-state="idle"] .face-idle .eye-blink {
+  animation: idleEyeBlink 4.1s ease-in-out infinite;
+}
+
+#player-sprite[data-state="idle"] .ears-group {
+  animation: idleEarWiggle 3.4s ease-in-out infinite;
+}
+
+#player-sprite[data-state="idle"] .tail-group {
+  animation: idleTailWag 2.1s ease-in-out infinite;
+}
+
+#player-sprite[data-state="idle"] .numberling {
+  animation: idleNumberlingFloat 2.2s ease-in-out infinite;
+}
+
+#player-sprite[data-state="idle"] .visor-glint {
+  animation: visorShimmer 3.2s ease-in-out infinite;
+}
+
+#player-sprite[data-char="astronaut"][data-state="idle"] .body-group {
+  animation: astroIdleBob 2.6s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------------------
+   5. Walking State — Generic Baseline + 4 Character-Distinct Locomotions
+   -------------------------------------------------------------------------- */
+
+/* Generic fallback baseline for unknown/missing data-char */
+#player-sprite[data-state="walking"] .body-group {
+  animation: genericWalkBob 0.34s ease-in-out infinite;
+}
+
+#player-sprite[data-state="walking"] .ground-shadow {
+  animation: genericWalkShadow 0.34s ease-in-out infinite;
+}
+
+#player-sprite[data-state="walking"] .leg-left {
+  animation: genericLegLeft 0.34s ease-in-out infinite;
+}
+
+#player-sprite[data-state="walking"] .leg-right {
+  animation: genericLegRight 0.34s ease-in-out infinite;
+}
+
+#player-sprite[data-state="walking"] .arm-left {
+  animation: genericArmLeft 0.34s ease-in-out infinite;
+}
+
+#player-sprite[data-state="walking"] .arm-right {
+  animation: genericArmRight 0.34s ease-in-out infinite;
+}
+
+/* --- 5A. Bunny: Springy Joyful Hop + Floppy Ears + Rapid Cotton-Tail Wiggle --- */
+#player-sprite[data-char="bunny"][data-state="walking"] .body-group {
+  animation: bunnyHop 0.32s cubic-bezier(0.35, 0.05, 0.35, 1) infinite;
+}
+
+#player-sprite[data-char="bunny"][data-state="walking"] .ground-shadow {
+  animation: bunnyShadow 0.32s ease-in-out infinite;
+}
+
+#player-sprite[data-char="bunny"][data-state="walking"] .ears-group {
+  animation: bunnyEarsFlop 0.32s ease-in-out infinite;
+}
+
+#player-sprite[data-char="bunny"][data-state="walking"] .ear-left {
+  animation: bunnyEarLeftFlop 0.32s ease-in-out infinite;
+}
+
+#player-sprite[data-char="bunny"][data-state="walking"] .ear-right {
+  animation: bunnyEarRightFlop 0.32s ease-in-out infinite;
+}
+
+#player-sprite[data-char="bunny"][data-state="walking"] .tail-group {
+  animation: bunnyTailWiggle 0.22s ease-in-out infinite;
+}
+
+#player-sprite[data-char="bunny"][data-state="walking"] .leg-left {
+  animation: bunnyLegKickLeft 0.32s ease-in-out infinite;
+}
+
+#player-sprite[data-char="bunny"][data-state="walking"] .leg-right {
+  animation: bunnyLegKickRight 0.32s ease-in-out infinite;
+}
+
+#player-sprite[data-char="bunny"][data-state="walking"] .arm-left {
+  animation: bunnyArmPumpLeft 0.32s ease-in-out infinite;
+}
+
+#player-sprite[data-char="bunny"][data-state="walking"] .arm-right {
+  animation: bunnyArmPumpRight 0.32s ease-in-out infinite;
+}
+
+/* --- 5B. Dino: Playful Stompy Waddle + Swinging Tail + Chompy Head Bob --- */
+#player-sprite[data-char="dino"][data-state="walking"] .body-group {
+  animation: dinoStomp 0.38s ease-in-out infinite;
+}
+
+#player-sprite[data-char="dino"][data-state="walking"] .ground-shadow {
+  animation: dinoShadow 0.38s ease-in-out infinite;
+}
+
+#player-sprite[data-char="dino"][data-state="walking"] .tail-group {
+  animation: dinoTailSway 0.38s ease-in-out infinite;
+}
+
+#player-sprite[data-char="dino"][data-state="walking"] .head-group {
+  animation: dinoHeadChomp 0.38s ease-in-out infinite;
+}
+
+#player-sprite[data-char="dino"][data-state="walking"] .leg-left {
+  animation: dinoStompLegLeft 0.38s ease-in-out infinite;
+}
+
+#player-sprite[data-char="dino"][data-state="walking"] .leg-right {
+  animation: dinoStompLegRight 0.38s ease-in-out infinite;
+}
+
+#player-sprite[data-char="dino"][data-state="walking"] .arm-left {
+  animation: dinoArmWiggleLeft 0.38s ease-in-out infinite;
+}
+
+#player-sprite[data-char="dino"][data-state="walking"] .arm-right {
+  animation: dinoArmWiggleRight 0.38s ease-in-out infinite;
+}
+
+/* --- 5C. Astronaut: Buoyant Moon Float + Antenna Bob + Glowing Jetpack Flame --- */
+#player-sprite[data-char="astronaut"][data-state="walking"] .body-group {
+  animation: astroMoonFloat 0.54s ease-in-out infinite;
+}
+
+#player-sprite[data-char="astronaut"][data-state="walking"] .ground-shadow {
+  animation: astroShadow 0.54s ease-in-out infinite;
+}
+
+#player-sprite[data-char="astronaut"][data-state="walking"] .jetpack-flame {
+  opacity: 1;
+  animation: astroJetpackPuff 0.18s ease-in-out infinite;
+  filter: drop-shadow(0 0 4px rgba(255, 168, 52, 0.85));
+}
+
+#player-sprite[data-char="astronaut"][data-state="walking"][data-dir="up"] .jetpack-flame {
+  opacity: 1;
+  animation: astroJetpackBoost 0.16s ease-in-out infinite;
+  filter: drop-shadow(0 0 6px rgba(255, 196, 68, 0.95));
+}
+
+#player-sprite[data-char="astronaut"][data-state="walking"] .ears-group {
+  animation: astroAntennaBob 0.42s ease-in-out infinite;
+}
+
+#player-sprite[data-char="astronaut"][data-state="walking"] .leg-left {
+  animation: astroFloatLegLeft 0.54s ease-in-out infinite;
+}
+
+#player-sprite[data-char="astronaut"][data-state="walking"] .leg-right {
+  animation: astroFloatLegRight 0.54s ease-in-out infinite;
+}
+
+#player-sprite[data-char="astronaut"][data-state="walking"] .arm-left {
+  animation: astroFloatArmLeft 0.54s ease-in-out infinite;
+}
+
+#player-sprite[data-char="astronaut"][data-state="walking"] .arm-right {
+  animation: astroFloatArmRight 0.54s ease-in-out infinite;
+}
+
+/* --- 5D. Numberblock: Rhythmic Block-March Hop + Bouncy Arms & Numberling --- */
+#player-sprite[data-char="numberblock"][data-state="walking"] .body-group {
+  animation: blockMarch 0.3s cubic-bezier(0.34, 1.4, 0.5, 1) infinite;
+}
+
+#player-sprite[data-char="numberblock"][data-state="walking"] .ground-shadow {
+  animation: blockShadow 0.3s ease-in-out infinite;
+}
+
+#player-sprite[data-char="numberblock"][data-state="walking"] .numberling {
+  animation: numberlingBounce 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+
+#player-sprite[data-char="numberblock"][data-state="walking"] .leg-left {
+  animation: blockMarchLegLeft 0.3s ease-in-out infinite;
+}
+
+#player-sprite[data-char="numberblock"][data-state="walking"] .leg-right {
+  animation: blockMarchLegRight 0.3s ease-in-out infinite;
+}
+
+#player-sprite[data-char="numberblock"][data-state="walking"] .arm-left {
+  animation: blockArmBounceLeft 0.3s ease-in-out infinite;
+}
+
+#player-sprite[data-char="numberblock"][data-state="walking"] .arm-right {
+  animation: blockArmBounceRight 0.3s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------------------
+   6. Bonk State — Playful Gentle Boing Wobble + Orbiting Stars
+   -------------------------------------------------------------------------- */
+
+#player-sprite .bonk-stars {
+  position: absolute;
+  top: -15%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 1.2rem;
+  line-height: 1;
+  color: #ffc226;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.42), 0 0 8px rgba(255, 214, 68, 0.78);
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 3;
+}
+
+#player-sprite[data-state="bonk"] .bonk-stars {
+  opacity: 1;
+  animation: bonkStarsOrbit 0.72s ease-in-out infinite;
+}
+
+#player-sprite[data-state="bonk"] .bonk-star-1 {
+  animation: bonkStarTwinkle 0.44s ease-in-out infinite;
+}
+
+#player-sprite[data-state="bonk"] .bonk-star-2 {
+  animation: bonkStarTwinkle 0.44s ease-in-out 0.14s infinite;
+}
+
+#player-sprite[data-state="bonk"] .bonk-star-3 {
+  animation: bonkStarTwinkle 0.44s ease-in-out 0.28s infinite;
+}
+
+#player-sprite[data-state="bonk"] .body-group {
+  animation: spriteBoingWobble 0.58s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
+}
+
+#player-sprite[data-state="bonk"] .ground-shadow {
+  animation: bonkShadow 0.58s ease-in-out infinite;
+}
+
+#player-sprite[data-state="bonk"] .ears-group {
+  animation: bonkEarsRecoil 0.58s ease-in-out infinite;
+}
+
+#player-sprite[data-state="bonk"] .tail-group {
+  animation: bonkTailRecoil 0.58s ease-in-out infinite;
+}
+
+#player-sprite[data-state="bonk"] .arm-left {
+  animation: bonkArmLeft 0.58s ease-in-out infinite;
+}
+
+#player-sprite[data-state="bonk"] .arm-right {
+  animation: bonkArmRight 0.58s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------------------
+   7. Resetting State — Cute Quick Hop / Poof Return to Start
+   -------------------------------------------------------------------------- */
+
+#player-sprite[data-state="resetting"] .bonk-stars {
+  opacity: 0;
+  animation: none;
+}
+
+#player-sprite[data-state="resetting"] .sprite-inner {
+  animation: spriteResetPoofHop 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+#player-sprite[data-state="resetting"] .sprite-inner::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: 68%;
+  height: 68%;
+  border-radius: 999px;
+  border: 4px dashed rgba(255, 244, 196, 0.92);
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 232, 148, 0.35) 55%,
+    rgba(255, 232, 148, 0) 100%
+  );
+  pointer-events: none;
+  animation: resetPoofRing 0.48s ease-out both;
+}
+
+#player-sprite[data-state="resetting"] .body-group {
+  animation: spriteResetWiggle 0.48s ease-in-out both;
+}
+
+#player-sprite[data-state="resetting"] .ground-shadow {
+  animation: resetShadow 0.48s ease-in-out both;
+}
+
+/* --------------------------------------------------------------------------
+   8. Celebrate State — Joyful Victory Jump, Golden Halo & Cheering Arms
+   -------------------------------------------------------------------------- */
+
+#player-sprite[data-state="celebrate"] .sprite-inner {
+  filter: drop-shadow(0 0 10px rgba(255, 214, 68, 0.75))
+    drop-shadow(0 6px 5px rgba(0, 0, 0, 0.24));
+}
+
+#player-sprite[data-state="celebrate"] .body-group {
+  animation: spriteCelebrateJump 0.52s cubic-bezier(0.3, 0.85, 0.4, 1) infinite;
+}
+
+#player-sprite[data-state="celebrate"] .ground-shadow {
+  animation: celebrateShadow 0.52s ease-in-out infinite;
+}
+
+/* Overrides legacy static rotate(±48deg) in styles.css with lively cheering wave */
+#player-sprite[data-state="celebrate"] .arm-left {
+  transform: none;
+  animation: celebrateArmLeft 0.36s ease-in-out infinite;
+}
+
+#player-sprite[data-state="celebrate"] .arm-right {
+  transform: none;
+  animation: celebrateArmRight 0.36s ease-in-out infinite;
+}
+
+/* Numberblock horizontal arms raise cheerfully upward into a victory V */
+#player-sprite[data-char="numberblock"][data-state="celebrate"] .arm-left {
+  transform: none;
+  animation: celebrateBlockArmLeft 0.36s ease-in-out infinite;
+}
+
+#player-sprite[data-char="numberblock"][data-state="celebrate"] .arm-right {
+  transform: none;
+  animation: celebrateBlockArmRight 0.36s ease-in-out infinite;
+}
+
+#player-sprite[data-state="celebrate"] .ears-group {
+  animation: celebrateEars 0.52s ease-in-out infinite;
+}
+
+#player-sprite[data-state="celebrate"] .tail-group {
+  animation: celebrateTail 0.28s ease-in-out infinite;
+}
+
+#player-sprite[data-state="celebrate"] .numberling {
+  animation: celebrateNumberling 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+
+#player-sprite[data-char="astronaut"][data-state="celebrate"] .jetpack-flame {
+  opacity: 1;
+  animation: astroJetpackBoost 0.16s ease-in-out infinite;
+  filter: drop-shadow(0 0 7px rgba(255, 206, 72, 0.96));
+}
+
+/* --------------------------------------------------------------------------
+   9. Directional Trail Marks & Goal Treat Contrast Polish
+   -------------------------------------------------------------------------- */
+
+.trail-mark:not(:empty) {
+  width: clamp(24px, 4.6vmin, 34px);
+  height: clamp(24px, 4.6vmin, 34px);
+  background: transparent;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--trail-dot, rgba(120, 95, 65, 0.55));
+  filter: drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, 0.2));
+}
+
+.trail-mark svg,
+.trail-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.goal-item {
+  filter: drop-shadow(0 5px 4px rgba(0, 0, 0, 0.2))
+    drop-shadow(0 0 8px rgba(255, 224, 118, 0.4));
+}
+
+/* --------------------------------------------------------------------------
+   10. Keyframes
+   -------------------------------------------------------------------------- */
+
+/* Idle */
+@keyframes spriteIdleBreath {
+  0%, 100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  50% {
+    transform: translateY(-2.5px) scale(0.99, 1.022);
+  }
+}
+
+@keyframes spriteIdleShadow {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.94);
+    opacity: 0.88;
+  }
+}
+
+@keyframes astroIdleBob {
+  0%, 100% {
+    transform: translateY(-1px) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(1.5deg);
+  }
+}
+
+@keyframes idleEyeBlink {
+  0%, 90%, 97%, 100% {
+    transform: scaleY(1);
+  }
+  93.5% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes idleEarWiggle {
+  0%, 80%, 100% {
+    transform: rotate(0deg);
+  }
+  86% {
+    transform: rotate(-7deg);
+  }
+  93% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes idleTailWag {
+  0%, 100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(11deg);
+  }
+}
+
+@keyframes idleNumberlingFloat {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-3px) scale(1.04);
+  }
+}
+
+@keyframes visorShimmer {
+  0%, 100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Generic Walking Fallback */
+@keyframes genericWalkBob {
+  0%, 100% {
+    transform: translateY(0) scale(1.04, 0.96);
+  }
+  50% {
+    transform: translateY(-8px) scale(0.96, 1.05);
+  }
+}
+
+@keyframes genericWalkShadow {
+  0%, 100% {
+    transform: scale(1.04);
+    opacity: 0.95;
+  }
+  50% {
+    transform: scale(0.76);
+    opacity: 0.65;
+  }
+}
+
+@keyframes genericLegLeft {
+  0%, 100% {
+    transform: rotate(-24deg);
+  }
+  50% {
+    transform: rotate(24deg) translateY(-3px);
+  }
+}
+
+@keyframes genericLegRight {
+  0%, 100% {
+    transform: rotate(24deg) translateY(-3px);
+  }
+  50% {
+    transform: rotate(-24deg);
+  }
+}
+
+@keyframes genericArmLeft {
+  0%, 100% {
+    transform: rotate(22deg);
+  }
+  50% {
+    transform: rotate(-22deg);
+  }
+}
+
+@keyframes genericArmRight {
+  0%, 100% {
+    transform: rotate(-22deg);
+  }
+  50% {
+    transform: rotate(22deg);
+  }
+}
+
+/* Bunny Walking: Springy Hop */
+@keyframes bunnyHop {
+  0%, 100% {
+    transform: translateY(1px) scale(1.1, 0.9) rotate(0deg);
+  }
+  26% {
+    transform: translateY(-5px) scale(0.93, 1.09) rotate(-3deg);
+  }
+  54% {
+    transform: translateY(-13px) scale(0.96, 1.05) rotate(2.5deg);
+  }
+  82% {
+    transform: translateY(-3px) scale(1.02, 0.98) rotate(0deg);
+  }
+}
+
+@keyframes bunnyShadow {
+  0%, 100% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  54% {
+    transform: scale(0.64);
+    opacity: 0.52;
+  }
+}
+
+@keyframes bunnyEarsFlop {
+  0%, 100% {
+    transform: rotate(-9deg) translateY(1px);
+  }
+  30% {
+    transform: rotate(8deg) translateY(-1px);
+  }
+  60% {
+    transform: rotate(-14deg) translateY(-3px);
+  }
+}
+
+@keyframes bunnyEarLeftFlop {
+  0%, 100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes bunnyEarRightFlop {
+  0%, 100% {
+    transform: rotate(6deg);
+  }
+  50% {
+    transform: rotate(-11deg);
+  }
+}
+
+@keyframes bunnyTailWiggle {
+  0%, 100% {
+    transform: rotate(-14deg) scale(1);
+  }
+  50% {
+    transform: rotate(16deg) scale(1.12);
+  }
+}
+
+@keyframes bunnyLegKickLeft {
+  0%, 100% {
+    transform: rotate(-20deg) translateY(0);
+  }
+  50% {
+    transform: rotate(28deg) translateY(-4px);
+  }
+}
+
+@keyframes bunnyLegKickRight {
+  0%, 100% {
+    transform: rotate(22deg) translateY(-2px);
+  }
+  50% {
+    transform: rotate(-26deg) translateY(-4px);
+  }
+}
+
+@keyframes bunnyArmPumpLeft {
+  0%, 100% {
+    transform: rotate(26deg);
+  }
+  50% {
+    transform: rotate(-28deg);
+  }
+}
+
+@keyframes bunnyArmPumpRight {
+  0%, 100% {
+    transform: rotate(-26deg);
+  }
+  50% {
+    transform: rotate(28deg);
+  }
+}
+
+/* Dino Walking: Playful Stompy Waddle */
+@keyframes dinoStomp {
+  0%, 100% {
+    transform: translateY(1.5px) rotate(-6deg) scale(1.07, 0.93);
+  }
+  25% {
+    transform: translateY(-5px) rotate(0deg) scale(0.97, 1.04);
+  }
+  50% {
+    transform: translateY(1.5px) rotate(6deg) scale(1.07, 0.93);
+  }
+  75% {
+    transform: translateY(-5px) rotate(0deg) scale(0.97, 1.04);
+  }
+}
+
+@keyframes dinoShadow {
+  0%, 50%, 100% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  25%, 75% {
+    transform: scale(0.84);
+    opacity: 0.72;
+  }
+}
+
+@keyframes dinoTailSway {
+  0%, 100% {
+    transform: rotate(-18deg);
+  }
+  50% {
+    transform: rotate(20deg);
+  }
+}
+
+@keyframes dinoHeadChomp {
+  0%, 100% {
+    transform: rotate(4deg) translateY(1.5px);
+  }
+  50% {
+    transform: rotate(-5deg) translateY(-2px);
+  }
+}
+
+@keyframes dinoStompLegLeft {
+  0%, 100% {
+    transform: rotate(-18deg) translateY(0);
+  }
+  45% {
+    transform: rotate(22deg) translateY(-7px);
+  }
+}
+
+@keyframes dinoStompLegRight {
+  0%, 100% {
+    transform: rotate(22deg) translateY(-7px);
+  }
+  50% {
+    transform: rotate(-18deg) translateY(0);
+  }
+}
+
+@keyframes dinoArmWiggleLeft {
+  0%, 100% {
+    transform: rotate(20deg);
+  }
+  50% {
+    transform: rotate(-20deg);
+  }
+}
+
+@keyframes dinoArmWiggleRight {
+  0%, 100% {
+    transform: rotate(-20deg);
+  }
+  50% {
+    transform: rotate(20deg);
+  }
+}
+
+/* Astronaut Walking: Buoyant Moon Float */
+@keyframes astroMoonFloat {
+  0%, 100% {
+    transform: translateY(-5px) rotate(3deg);
+  }
+  50% {
+    transform: translateY(-13px) rotate(8deg);
+  }
+}
+
+@keyframes astroShadow {
+  0%, 100% {
+    transform: scale(0.78);
+    opacity: 0.64;
+  }
+  50% {
+    transform: scale(0.56);
+    opacity: 0.4;
+  }
+}
+
+@keyframes astroJetpackPuff {
+  0%, 100% {
+    opacity: 0.92;
+    transform: scaleX(0.94) scaleY(0.86);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleX(1.12) scaleY(1.36);
+  }
+}
+
+@keyframes astroJetpackBoost {
+  0%, 100% {
+    opacity: 0.96;
+    transform: scaleX(1.06) scaleY(1.16);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleX(1.22) scaleY(1.62);
+  }
+}
+
+@keyframes astroAntennaBob {
+  0%, 100% {
+    transform: rotate(-12deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
+
+@keyframes astroFloatLegLeft {
+  0%, 100% {
+    transform: rotate(-16deg) translateY(-1px);
+  }
+  50% {
+    transform: rotate(18deg) translateY(-3px);
+  }
+}
+
+@keyframes astroFloatLegRight {
+  0%, 100% {
+    transform: rotate(18deg) translateY(-3px);
+  }
+  50% {
+    transform: rotate(-16deg) translateY(-1px);
+  }
+}
+
+@keyframes astroFloatArmLeft {
+  0%, 100% {
+    transform: rotate(18deg);
+  }
+  50% {
+    transform: rotate(-18deg);
+  }
+}
+
+@keyframes astroFloatArmRight {
+  0%, 100% {
+    transform: rotate(-18deg);
+  }
+  50% {
+    transform: rotate(18deg);
+  }
+}
+
+/* Numberblock Walking: Rhythmic Block-March Hop */
+@keyframes blockMarch {
+  0%, 50%, 100% {
+    transform: translateY(0) scale(1.08, 0.92) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-9px) scale(0.94, 1.07) rotate(-4deg);
+  }
+  75% {
+    transform: translateY(-9px) scale(0.94, 1.07) rotate(4deg);
+  }
+}
+
+@keyframes blockShadow {
+  0%, 50%, 100% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  25%, 75% {
+    transform: scale(0.74);
+    opacity: 0.62;
+  }
+}
+
+@keyframes numberlingBounce {
+  0%, 100% {
+    transform: translateY(1px) scale(0.96);
+  }
+  50% {
+    transform: translateY(-6px) scale(1.14);
+  }
+}
+
+@keyframes blockMarchLegLeft {
+  0%, 100% {
+    transform: rotate(-26deg);
+  }
+  50% {
+    transform: rotate(26deg) translateY(-4px);
+  }
+}
+
+@keyframes blockMarchLegRight {
+  0%, 100% {
+    transform: rotate(26deg) translateY(-4px);
+  }
+  50% {
+    transform: rotate(-26deg);
+  }
+}
+
+@keyframes blockArmBounceLeft {
+  0%, 100% {
+    transform: rotate(28deg);
+  }
+  50% {
+    transform: rotate(-28deg);
+  }
+}
+
+@keyframes blockArmBounceRight {
+  0%, 100% {
+    transform: rotate(-28deg);
+  }
+  50% {
+    transform: rotate(28deg);
+  }
+}
+
+/* Bonk */
+@keyframes spriteBoingWobble {
+  0%, 100% {
+    transform: scale(1, 1) rotate(0deg);
+  }
+  20% {
+    transform: scale(1.2, 0.8) rotate(-9deg);
+  }
+  45% {
+    transform: scale(0.88, 1.15) rotate(9deg);
+  }
+  70% {
+    transform: scale(1.08, 0.93) rotate(-4deg);
+  }
+}
+
+@keyframes bonkShadow {
+  0%, 100% {
+    transform: scale(1);
+  }
+  20% {
+    transform: scale(1.2);
+  }
+  45% {
+    transform: scale(0.86);
+  }
+}
+
+@keyframes bonkStarsOrbit {
+  0%, 100% {
+    transform: translateX(-50%) translateY(0) rotate(-10deg) scale(1);
+  }
+  50% {
+    transform: translateX(-50%) translateY(-6px) rotate(10deg) scale(1.12);
+  }
+}
+
+@keyframes bonkStarTwinkle {
+  0%, 100% {
+    transform: scale(0.86) rotate(0deg);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.2) rotate(24deg);
+    opacity: 1;
+  }
+}
+
+@keyframes bonkEarsRecoil {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-16deg);
+  }
+  60% {
+    transform: rotate(14deg);
+  }
+}
+
+@keyframes bonkTailRecoil {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  30% {
+    transform: rotate(22deg);
+  }
+  65% {
+    transform: rotate(-18deg);
+  }
+}
+
+@keyframes bonkArmLeft {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  30% {
+    transform: rotate(-34deg);
+  }
+  65% {
+    transform: rotate(14deg);
+  }
+}
+
+@keyframes bonkArmRight {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  30% {
+    transform: rotate(34deg);
+  }
+  65% {
+    transform: rotate(-14deg);
+  }
+}
+
+/* Resetting (Cute Quick Hop / Poof Return) */
+@keyframes spriteResetPoofHop {
+  0% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  32% {
+    transform: translateY(-22%) scale(0.58, 1.24);
+    opacity: 0.4;
+  }
+  52% {
+    transform: translateY(-28%) scale(0.38);
+    opacity: 0.2;
+  }
+  78% {
+    transform: translateY(-6%) scale(1.12, 0.9);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes resetPoofRing {
+  0% {
+    transform: translate(-50%, -50%) scale(0.35);
+    opacity: 0;
+  }
+  35% {
+    transform: translate(-50%, -50%) scale(0.95);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.45);
+    opacity: 0;
+  }
+}
+
+@keyframes spriteResetWiggle {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  45% {
+    transform: rotate(-10deg);
+  }
+  78% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes resetShadow {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  45% {
+    transform: scale(0.35);
+    opacity: 0.2;
+  }
+}
+
+/* Celebrate */
+@keyframes spriteCelebrateJump {
+  0%, 100% {
+    transform: translateY(0) scale(1.08, 0.92) rotate(0deg);
+  }
+  35% {
+    transform: translateY(-18px) scale(0.94, 1.09) rotate(-5deg);
+  }
+  55% {
+    transform: translateY(-19px) scale(0.95, 1.07) rotate(5deg);
+  }
+  82% {
+    transform: translateY(-2px) scale(1.04, 0.96) rotate(0deg);
+  }
+}
+
+@keyframes celebrateShadow {
+  0%, 100% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  45% {
+    transform: scale(0.54);
+    opacity: 0.44;
+  }
+}
+
+/* SVG y-down coordinates: positive rotates .arm-left outward & overhead; negative rotates .arm-right outward & overhead */
+@keyframes celebrateArmLeft {
+  0%, 100% {
+    transform: rotate(104deg);
+  }
+  50% {
+    transform: rotate(134deg);
+  }
+}
+
+@keyframes celebrateArmRight {
+  0%, 100% {
+    transform: rotate(-104deg);
+  }
+  50% {
+    transform: rotate(-134deg);
+  }
+}
+
+@keyframes celebrateBlockArmLeft {
+  0%, 100% {
+    transform: rotate(38deg);
+  }
+  50% {
+    transform: rotate(64deg);
+  }
+}
+
+@keyframes celebrateBlockArmRight {
+  0%, 100% {
+    transform: rotate(-38deg);
+  }
+  50% {
+    transform: rotate(-64deg);
+  }
+}
+
+@keyframes celebrateEars {
+  0%, 100% {
+    transform: rotate(-8deg) translateY(0);
+  }
+  50% {
+    transform: rotate(8deg) translateY(-4px);
+  }
+}
+
+@keyframes celebrateTail {
+  0%, 100% {
+    transform: rotate(-18deg);
+  }
+  50% {
+    transform: rotate(22deg);
+  }
+}
+
+@keyframes celebrateNumberling {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    transform: translateY(-8px) scale(1.2);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   11. Accessibility — Prefers Reduced Motion
+   Preserves all facial states, facing flips, and bonk-stars visibility while
+   softening continuous/high-amplitude motion.
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  #player-sprite[data-state="idle"] .body-group,
+  #player-sprite[data-state="idle"] .ground-shadow,
+  #player-sprite[data-state="idle"] .face-idle .eye-blink,
+  #player-sprite[data-state="idle"] .ears-group,
+  #player-sprite[data-state="idle"] .tail-group,
+  #player-sprite[data-state="idle"] .numberling,
+  #player-sprite[data-state="idle"] .visor-glint,
+  #player-sprite[data-char="astronaut"][data-state="idle"] .body-group,
+  .goal-item {
+    animation-duration: 6s;
+  }
+
+  /* Walking: base (1,2,0) fallbacks + character-matching (1,3,0) + astronaut up-boost (1,4,0) */
+  #player-sprite[data-state="walking"] .body-group,
+  #player-sprite[data-state="walking"] .ground-shadow,
+  #player-sprite[data-state="walking"] .leg-left,
+  #player-sprite[data-state="walking"] .leg-right,
+  #player-sprite[data-state="walking"] .arm-left,
+  #player-sprite[data-state="walking"] .arm-right,
+  #player-sprite[data-state="walking"] .ears-group,
+  #player-sprite[data-state="walking"] .ear-left,
+  #player-sprite[data-state="walking"] .ear-right,
+  #player-sprite[data-state="walking"] .tail-group,
+  #player-sprite[data-state="walking"] .head-group,
+  #player-sprite[data-state="walking"] .numberling,
+  #player-sprite[data-state="walking"] .jetpack-flame,
+  #player-sprite[data-char][data-state="walking"] .body-group,
+  #player-sprite[data-char][data-state="walking"] .ground-shadow,
+  #player-sprite[data-char][data-state="walking"] .leg-left,
+  #player-sprite[data-char][data-state="walking"] .leg-right,
+  #player-sprite[data-char][data-state="walking"] .arm-left,
+  #player-sprite[data-char][data-state="walking"] .arm-right,
+  #player-sprite[data-char][data-state="walking"] .ears-group,
+  #player-sprite[data-char][data-state="walking"] .ear-left,
+  #player-sprite[data-char][data-state="walking"] .ear-right,
+  #player-sprite[data-char][data-state="walking"] .tail-group,
+  #player-sprite[data-char][data-state="walking"] .head-group,
+  #player-sprite[data-char][data-state="walking"] .numberling,
+  #player-sprite[data-char][data-state="walking"] .jetpack-flame,
+  #player-sprite[data-char="astronaut"][data-state="walking"][data-dir="up"] .jetpack-flame,
+  /* Bonk: all body, shadow, limbs & orbiting/twinkling stars synchronized */
+  #player-sprite[data-state="bonk"] .body-group,
+  #player-sprite[data-state="bonk"] .ground-shadow,
+  #player-sprite[data-state="bonk"] .ears-group,
+  #player-sprite[data-state="bonk"] .tail-group,
+  #player-sprite[data-state="bonk"] .arm-left,
+  #player-sprite[data-state="bonk"] .arm-right,
+  #player-sprite[data-state="bonk"] .bonk-stars,
+  #player-sprite[data-state="bonk"] .bonk-star-1,
+  #player-sprite[data-state="bonk"] .bonk-star-2,
+  #player-sprite[data-state="bonk"] .bonk-star-3,
+  /* Celebrate: all body, shadow, limbs, numberling, Numberblock arms & Astronaut jetpack synchronized */
+  #player-sprite[data-state="celebrate"] .body-group,
+  #player-sprite[data-state="celebrate"] .ground-shadow,
+  #player-sprite[data-state="celebrate"] .arm-left,
+  #player-sprite[data-state="celebrate"] .arm-right,
+  #player-sprite[data-char="numberblock"][data-state="celebrate"] .arm-left,
+  #player-sprite[data-char="numberblock"][data-state="celebrate"] .arm-right,
+  #player-sprite[data-state="celebrate"] .ears-group,
+  #player-sprite[data-state="celebrate"] .tail-group,
+  #player-sprite[data-state="celebrate"] .numberling,
+  #player-sprite[data-char="astronaut"][data-state="celebrate"] .jetpack-flame {
+    animation-duration: 0.9s;
+  }
+
+  #player-sprite[data-state="resetting"] .sprite-inner {
+    animation: none;
+    transition: opacity 0.2s ease;
+  }
+
+  #player-sprite[data-state="resetting"] .sprite-inner::after {
+    animation: none;
+    opacity: 0;
+  }
+
+  #player-sprite[data-state="resetting"] .body-group,
+  #player-sprite[data-state="resetting"] .ground-shadow {
+    animation: none;
+  }
+}

@@ -1,0 +1,22 @@
+# Teamwork agent metadata (NEVER commit)
+.agents/
+
+# Node & package dependencies
+node_modules/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+
+# Python & Playwright E2E test outputs
+__pycache__/
+*.pyc
+.pytest_cache/
+test-results/
+playwright-report/
+
+# Local secrets & environment files
+.env
+.env.*

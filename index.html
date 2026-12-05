@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Little Steps Maze — Spatial Memory Adventure</title>
+  <meta name="description" content="Plan arrow steps and guide Bunny, Dino, Astronaut, and Numberblock through London, San Francisco, New York, Singapore, and North Pole mazes!" />
+  <meta name="theme-color" content="#cbe1f5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Little Steps Maze" />
+
+  <!-- OpenGraph & Twitter Cards -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Little Steps Maze — Spatial Memory Adventure" />
+  <meta property="og:description" content="Plan arrow steps and guide Bunny, Dino, Astronaut, and Numberblock through London, San Francisco, New York, Singapore, and North Pole mazes!" />
+  <meta property="og:url" content="https://davtse15-alt.github.io/Maze-game/" />
+  <meta property="og:image" content="https://davtse15-alt.github.io/Maze-game/assets/maze-game.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="896" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Little Steps Maze — Spatial Memory Adventure" />
+  <meta name="twitter:description" content="Plan arrow steps and watch animated friends walk through world-themed mazes!" />
+  <meta name="twitter:image" content="https://davtse15-alt.github.io/Maze-game/assets/maze-game.jpg" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Strictly relative stylesheets in exact cascade order: core layout -> world themes -> character sprites -->
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles/themes.css" />
+  <link rel="stylesheet" href="styles/sprites.css" />
+</head>
+<body data-world="london">
+  <!-- Full-viewport GPU-composited ambient effect layer (clouds / sparkles / snow / none) -->
+  <div id="ambient-layer" class="ambient-layer ambient-clouds" data-ambient="clouds" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Top Bar: Brand, Character Picker, Parent Controls & World Tour Picker -->
+    <header class="top-bar">
+      <div class="top-bar-main">
+        <div class="brand-group">
+          <h1 class="app-title">Little Steps</h1>
+          <div class="star-counter" role="status" aria-label="Mazes solved" title="Mazes solved">
+            <span class="star-icon" aria-hidden="true">★</span>
+            <span id="star-count">0</span>
+          </div>
+        </div>
+
+        <nav class="character-picker" aria-label="Choose your friend">
+          <button id="char-bunny" type="button" class="char-btn active" data-char="bunny" aria-pressed="true" aria-label="Bunny" title="Bunny">
+            <span class="char-preview" data-preview="bunny" aria-hidden="true"></span>
+            <span class="char-label">Bunny</span>
+          </button>
+          <button id="char-dino" type="button" class="char-btn" data-char="dino" aria-pressed="false" aria-label="Dino" title="Dino">
+            <span class="char-preview" data-preview="dino" aria-hidden="true"></span>
+            <span class="char-label">Dino</span>
+          </button>
+          <button id="char-astronaut" type="button" class="char-btn" data-char="astronaut" aria-pressed="false" aria-label="Astronaut" title="Astronaut">
+            <span class="char-preview" data-preview="astronaut" aria-hidden="true"></span>
+            <span class="char-label">Astro</span>
+          </button>
+          <button id="char-numberblock" type="button" class="char-btn" data-char="numberblock" aria-pressed="false" aria-label="Numberblock" title="Numberblock">
+            <span class="char-preview" data-preview="numberblock" aria-hidden="true"></span>
+            <span class="char-label">Blocks</span>
+          </button>
+        </nav>
+
+        <div class="parent-controls">
+          <div class="difficulty-picker" role="group" aria-label="Difficulty">
+            <button id="diff-auto" type="button" class="diff-btn active" data-diff="auto" aria-pressed="true" title="Automatically gets longer as you win">Auto</button>
+            <button id="diff-easy" type="button" class="diff-btn" data-diff="easy" aria-pressed="false" title="2 to 3 moves">2–3</button>
+            <button id="diff-medium" type="button" class="diff-btn" data-diff="medium" aria-pressed="false" title="4 to 5 moves">4–5</button>
+            <button id="diff-hard" type="button" class="diff-btn" data-diff="hard" aria-pressed="false" title="6 to 7 moves">6–7</button>
+          </div>
+          <button id="btn-new-maze" type="button" class="icon-btn" title="New maze" aria-label="New maze">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+              <path d="M16 16h5v5" />
+            </svg>
+          </button>
+          <button id="btn-sound" type="button" class="icon-btn" title="Toggle sound" aria-label="Toggle sound" aria-pressed="true">
+            <svg id="icon-sound-on" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+            </svg>
+            <svg id="icon-sound-off" class="hidden" hidden viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <line x1="23" y1="9" x2="17" y2="15" />
+              <line x1="17" y1="9" x2="23" y2="15" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <nav class="world-picker" aria-label="Choose a world">
+        <button id="world-auto" type="button" class="world-btn active" data-world="auto" aria-pressed="true" aria-label="World Tour (Auto)" title="World Tour (Auto)">
+          <span class="world-emoji" aria-hidden="true">🗺️</span>
+          <span class="world-label">Tour</span>
+        </button>
+        <button id="world-london" type="button" class="world-btn" data-world="london" aria-pressed="false" aria-label="London" title="London">
+          <span class="world-emoji" aria-hidden="true">🎡</span>
+          <span class="world-label">London</span>
+        </button>
+        <button id="world-san-francisco" type="button" class="world-btn" data-world="san-francisco" aria-pressed="false" aria-label="San Francisco" title="San Francisco">
+          <span class="world-emoji" aria-hidden="true">🌉</span>
+          <span class="world-label">SF</span>
+        </button>
+        <button id="world-new-york" type="button" class="world-btn" data-world="new-york" aria-pressed="false" aria-label="New York" title="New York">
+          <span class="world-emoji" aria-hidden="true">🗽</span>
+          <span class="world-label">NYC</span>
+        </button>
+        <button id="world-singapore" type="button" class="world-btn" data-world="singapore" aria-pressed="false" aria-label="Singapore" title="Singapore">
+          <span class="world-emoji" aria-hidden="true">🌺</span>
+          <span class="world-label">Singapore</span>
+        </button>
+        <button id="world-north-pole" type="button" class="world-btn" data-world="north-pole" aria-pressed="false" aria-label="North Pole" title="North Pole">
+          <span class="world-emoji" aria-hidden="true">🎅</span>
+          <span class="world-label">North Pole</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Main Play Area -->
+    <main class="play-area">
+      <!-- Left / Top: The Maze Stage -->
+      <section class="stage-column" aria-label="Maze board">
+        <div id="world-backdrop" class="world-backdrop" aria-hidden="true"></div>
+
+        <div class="level-banner">
+          <div class="banner-badges">
+            <span id="level-label" class="level-badge">Level 1</span>
+            <span id="world-label" class="world-badge">🎡 London</span>
+          </div>
+          <span id="status-message" class="status-message" role="status" aria-live="polite">Tap 2 arrows, then press GO!</span>
+          <button id="btn-speak" type="button" class="icon-btn speak-btn" title="Hear instructions again" aria-label="Hear instructions again">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 6 7 10H3v4h4l5 4V6z" />
+              <path d="M16 9.5a3.8 3.8 0 0 1 0 5" />
+              <path d="M19 7a7.5 7.5 0 0 1 0 10" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="maze-frame">
+          <div id="maze-board" class="maze-board" role="region" aria-label="Maze grid">
+            <!-- Tiles rendered dynamically -->
+          </div>
+          <!-- Animated character & directional footprint layer -->
+          <div id="trail-layer" class="trail-layer" aria-hidden="true"></div>
+          <div id="player-sprite" class="player-sprite" role="img" data-char="bunny" data-state="idle" data-facing="right" data-dir="right" data-r="0" data-c="0" aria-label="Character"></div>
+          <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+          <!-- Win Overlay (uses native HTML [hidden] when not celebrating) -->
+          <div id="win-overlay" class="win-overlay" hidden role="dialog" aria-modal="false" aria-labelledby="win-title">
+            <div class="win-card">
+              <div class="win-stars" aria-hidden="true">★ ★ ★</div>
+              <h2 id="win-title" class="win-title">Yay! You did it!</h2>
+              <button id="btn-next-level" type="button" class="btn-next-level">
+                Next Maze
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                  <polyline points="12 5 19 12 12 19" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right / Bottom: Move Plan Slots + Chunky Toddler Controls -->
+      <section class="controls-column" aria-label="Movement controls">
+        <!-- Planned Moves Tray -->
+        <div class="plan-panel">
+          <div class="plan-header">
+            <span class="plan-title">My Path</span>
+            <div class="plan-actions">
+              <button id="btn-undo" type="button" class="mini-btn" title="Undo last arrow (Backspace)" aria-label="Undo last arrow">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 14 4 9l5-5" />
+                  <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
+                </svg>
+                <span>Undo</span>
+              </button>
+              <button id="btn-clear" type="button" class="mini-btn" title="Clear all arrows (Escape)" aria-label="Clear all arrows">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+                <span>Clear</span>
+              </button>
+            </div>
+          </div>
+          <div id="move-slots" class="move-slots" role="list" aria-label="Planned moves">
+            <!-- Slots rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Directional D-Pad & Big Green GO! Button -->
+        <div class="dpad-panel">
+          <div class="dpad-grid">
+            <button id="btn-up" type="button" class="arrow-btn arrow-up" data-dir="up" aria-label="Move Up">
+              <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="19" x2="12" y2="5" />
+                <polyline points="5 12 12 5 19 12" />
+              </svg>
+            </button>
+            <button id="btn-left" type="button" class="arrow-btn arrow-left" data-dir="left" aria-label="Move Left">
+              <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="19" y1="12" x2="5" y2="12" />
+                <polyline points="12 19 5 12 12 5" />
+              </svg>
+            </button>
+            <button id="btn-down" type="button" class="arrow-btn arrow-down" data-dir="down" aria-label="Move Down">
+              <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <polyline points="19 12 12 19 5 12" />
+              </svg>
+            </button>
+            <button id="btn-right" type="button" class="arrow-btn arrow-right" data-dir="right" aria-label="Move Right">
+              <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+            </button>
+          </div>
+
+          <button id="btn-go" type="button" class="go-btn" disabled aria-label="Go! Watch character walk">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true">
+              <polygon points="6 4 20 12 6 20 6 4" />
+            </svg>
+            <span>GO!</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="src/game.js"></script>
+</body>
+</html>
