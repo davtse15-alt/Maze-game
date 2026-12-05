@@ -34,8 +34,16 @@ const GENERATOR_SCRIPT = path.join(REPO_ROOT, 'scripts', 'generate-audio.mjs');
 
 const CANONICAL_VOICE_KEYS = [
   'action_go',
+  'action_go_2',
+  'action_go_3',
+  'action_go_4',
   'bonk_short',
+  'bonk_short_2',
+  'bonk_short_3',
   'bonk_wall',
+  'bonk_wall_2',
+  'bonk_wall_3',
+  'bonk_wall_4',
   'char_astronaut',
   'char_bunny',
   'char_dino',
@@ -45,6 +53,8 @@ const CANONICAL_VOICE_KEYS = [
   'dir_right',
   'dir_up',
   'prompt_press_go',
+  'prompt_press_go_2',
+  'prompt_press_go_3',
   'prompt_tap_2',
   'prompt_tap_3',
   'prompt_tap_4',
@@ -53,10 +63,20 @@ const CANONICAL_VOICE_KEYS = [
   'prompt_tap_7',
   'welcome',
   'win_astronaut',
+  'win_astronaut_2',
   'win_bunny',
+  'win_bunny_2',
+  'win_cheer_1',
+  'win_cheer_2',
+  'win_cheer_3',
+  'win_cheer_4',
+  'win_cheer_5',
+  'win_cheer_6',
   'win_dino',
+  'win_dino_2',
   'win_generic',
   'win_numberblock',
+  'win_numberblock_2',
   'world_london',
   'world_new_york',
   'world_north_pole',
@@ -344,9 +364,9 @@ function createMemoryWriter() {
 // Suite 1: Manifest Completeness & Hygiene
 // =============================================================================
 describe('audio-manifest.js completeness & hygiene', () => {
-  it('exports all 29 canonical VOICE_CLIPS keys and 4 SFX_CLIPS keys', () => {
+  it('exports all 49 canonical VOICE_CLIPS keys and 4 SFX_CLIPS keys', () => {
     assert.deepEqual([...Object.keys(VOICE_CLIPS)].sort(), CANONICAL_VOICE_KEYS);
-    assert.equal(VOICE_CLIP_KEYS.length, 29);
+    assert.equal(VOICE_CLIP_KEYS.length, 49);
     assert.deepEqual([...Object.keys(SFX_CLIPS)].sort(), CANONICAL_SFX_KEYS);
     assert.equal(SFX_CLIP_KEYS.length, 4);
   });
@@ -370,7 +390,7 @@ describe('audio-manifest.js completeness & hygiene', () => {
       allFiles.add(clip.file);
     }
 
-    assert.equal(allFiles.size, 33);
+    assert.equal(allFiles.size, 53);
   });
 
   it('has concise toddler-friendly scripts with no all-caps GO trap and character goal alignment', () => {
@@ -445,7 +465,7 @@ describe('audio-manifest.js completeness & hygiene', () => {
 // Suite 2: Generated MP3 Assets Integrity on Disk
 // =============================================================================
 describe('generated MP3 assets integrity', () => {
-  it('has all 29 valid non-empty voice MP3 files on disk', async () => {
+  it('has all 49 valid non-empty voice MP3 files on disk', async () => {
     for (const [key, clip] of Object.entries(VOICE_CLIPS)) {
       const absPath = path.resolve(REPO_ROOT, clip.file);
       assert.ok(fs.existsSync(absPath), `Missing generated voice MP3: ${clip.file}`);
@@ -487,7 +507,7 @@ describe('scripts/generate-audio.mjs CLI and unit logic', () => {
     assert.equal(voiceDry.status, 0, voiceDry.stderr);
     assert.match(voiceDry.stdout, /cgSgspJ2msm6clMCkdW9/);
     assert.match(voiceDry.stdout, /eleven_multilingual_v2/);
-    assert.match(voiceDry.stdout, /29 voice, 0 sfx/);
+    assert.match(voiceDry.stdout, /49 voice, 0 sfx/);
     assert.match(voiceDry.stdout, /\.\/assets\/audio\/voice\/world_north_pole\.mp3/);
 
     const sfxDry = spawnSync(process.execPath, [GENERATOR_SCRIPT, '--dry-run', '--sfx'], {
@@ -496,7 +516,7 @@ describe('scripts/generate-audio.mjs CLI and unit logic', () => {
       encoding: 'utf8',
     });
     assert.equal(sfxDry.status, 0, sfxDry.stderr);
-    assert.match(sfxDry.stdout, /29 voice, 4 sfx \(33 total\)/);
+    assert.match(sfxDry.stdout, /49 voice, 4 sfx \(53 total\)/);
     assert.match(sfxDry.stdout, /\.\/assets\/audio\/sfx\/boing\.mp3/);
   });
 
@@ -1041,7 +1061,7 @@ describe('SoundEngine high-level game helpers', () => {
     );
   });
 
-  it('playWinCelebration plays win SFX + non-repeating win pool (char cheer, generic, fanfare-only)', async () => {
+  it('playWinCelebration plays win SFX + full 9-clip non-repeating win pool (0 nulls)', async () => {
     const audioMock = createMockAudioClass({ mode: 'auto-end' });
     const ctxMock = createMockAudioContextClass({ initialState: 'running' });
     const engine = new SoundEngine({
@@ -1050,21 +1070,48 @@ describe('SoundEngine high-level game helpers', () => {
       speechSynthesis: null,
     });
 
-    // Across one full 3-item bag cycle for 'astronaut', we hear win_astronaut, win_generic, and fanfare-only
+    const expectedAstronautPool = [
+      './assets/audio/voice/win_astronaut.mp3',
+      './assets/audio/voice/win_astronaut_2.mp3',
+      './assets/audio/voice/win_generic.mp3',
+      './assets/audio/voice/win_cheer_1.mp3',
+      './assets/audio/voice/win_cheer_2.mp3',
+      './assets/audio/voice/win_cheer_3.mp3',
+      './assets/audio/voice/win_cheer_4.mp3',
+      './assets/audio/voice/win_cheer_5.mp3',
+      './assets/audio/voice/win_cheer_6.mp3',
+    ].sort();
+
+    // Across one full 9-item bag cycle for 'astronaut', every clip plays once with 0 repeats and 0 nulls
     const oscBefore = ctxMock.oscillators.length;
-    for (let i = 0; i < 3; i += 1) {
+    const astroPlayed = [];
+    for (let i = 0; i < 9; i += 1) {
+      const before = audioMock.playLog.length;
       await engine.playWinCelebration('astronaut', 'singapore');
+      assert.equal(audioMock.playLog.length, before + 1, `Win ${i} must play a voice clip (0 nulls)`);
+      astroPlayed.push(audioMock.playLog.at(-1).src);
     }
     assert.ok(ctxMock.oscillators.length > oscBefore, 'Expected Web Audio victory fanfare');
-    assert.ok(audioMock.playLog.some((e) => e.src === './assets/audio/voice/win_astronaut.mp3'));
-    assert.ok(audioMock.playLog.some((e) => e.src === './assets/audio/voice/win_generic.mp3'));
+    assert.deepEqual([...astroPlayed].sort(), expectedAstronautPool);
 
-    // Unknown character falls back to [win_generic, null] pool
+    // Unknown character falls back to 7-clip general win pool (win_generic + win_cheer_1..6, 0 nulls)
+    const expectedUnknownPool = [
+      './assets/audio/voice/win_generic.mp3',
+      './assets/audio/voice/win_cheer_1.mp3',
+      './assets/audio/voice/win_cheer_2.mp3',
+      './assets/audio/voice/win_cheer_3.mp3',
+      './assets/audio/voice/win_cheer_4.mp3',
+      './assets/audio/voice/win_cheer_5.mp3',
+      './assets/audio/voice/win_cheer_6.mp3',
+    ].sort();
     audioMock.playLog.length = 0;
-    for (let i = 0; i < 2; i += 1) {
+    for (let i = 0; i < 7; i += 1) {
       await engine.playWinCelebration('dragon', 'london');
     }
-    assert.ok(audioMock.playLog.some((e) => e.src === './assets/audio/voice/win_generic.mp3'));
+    assert.deepEqual(
+      audioMock.playLog.map((e) => e.src).sort(),
+      expectedUnknownPool
+    );
 
     // Also verify SFX MP3 playback when useSfxAudioFiles is enabled
     const sfxEngine = new SoundEngine({
@@ -1074,14 +1121,15 @@ describe('SoundEngine high-level game helpers', () => {
       useSfxAudioFiles: true,
     });
     audioMock.playLog.length = 0;
-    for (let i = 0; i < 3; i += 1) {
+    for (let i = 0; i < 9; i += 1) {
       await sfxEngine.playWinCelebration('bunny', 'london');
     }
     assert.ok(audioMock.playLog.some((e) => e.src === './assets/audio/sfx/win.mp3'));
     assert.ok(audioMock.playLog.some((e) => e.src === './assets/audio/voice/win_bunny.mp3'));
+    assert.ok(audioMock.playLog.some((e) => e.src === './assets/audio/voice/win_bunny_2.mp3'));
   });
 
-  it('playBonkFeedback plays boing SFX + bonk_wall or bonk_short', async () => {
+  it('playBonkFeedback plays boing SFX + full non-repeating bonk_wall (4) and bonk_short (3) pools', async () => {
     const audioMock = createMockAudioClass({ mode: 'auto-end' });
     const ctxMock = createMockAudioContextClass({ initialState: 'running' });
     const engine = new SoundEngine({
@@ -1091,13 +1139,32 @@ describe('SoundEngine high-level game helpers', () => {
     });
 
     const oscBefore = ctxMock.oscillators.length;
-    await engine.playBonkFeedback('wall');
+    for (let i = 0; i < 4; i += 1) {
+      await engine.playBonkFeedback('wall');
+    }
     assert.ok(ctxMock.oscillators.length > oscBefore, 'Expected Web Audio boing synthesis');
-    assert.ok(audioMock.playLog.some((e) => e.src === './assets/audio/voice/bonk_wall.mp3'));
+    assert.deepEqual(
+      audioMock.playLog.map((e) => e.src).sort(),
+      [
+        './assets/audio/voice/bonk_wall.mp3',
+        './assets/audio/voice/bonk_wall_2.mp3',
+        './assets/audio/voice/bonk_wall_3.mp3',
+        './assets/audio/voice/bonk_wall_4.mp3',
+      ].sort()
+    );
 
     audioMock.playLog.length = 0;
-    await engine.playBonkFeedback('short');
-    assert.ok(audioMock.playLog.some((e) => e.src === './assets/audio/voice/bonk_short.mp3'));
+    for (let i = 0; i < 3; i += 1) {
+      await engine.playBonkFeedback('short');
+    }
+    assert.deepEqual(
+      audioMock.playLog.map((e) => e.src).sort(),
+      [
+        './assets/audio/voice/bonk_short.mp3',
+        './assets/audio/voice/bonk_short_2.mp3',
+        './assets/audio/voice/bonk_short_3.mp3',
+      ].sort()
+    );
   });
 });
 
@@ -1476,7 +1543,7 @@ describe('SoundEngine shuffle-bag variety & multi-variation SFX', () => {
     assert.equal(engine._pickVaried('single', ['only']), 'only');
   });
 
-  it('playWinCelebration never repeats win_bunny back-to-back across 12 consecutive wins', async () => {
+  it('playWinCelebration plays all 9 clips across 9 wins with 0 repeats and 0 nulls, and never repeats consecutively across 18 wins', async () => {
     const audioMock = createMockAudioClass({ mode: 'auto-end' });
     const ctxMock = createMockAudioContextClass({ initialState: 'running' });
     const engine = new SoundEngine({
@@ -1485,16 +1552,42 @@ describe('SoundEngine shuffle-bag variety & multi-variation SFX', () => {
       speechSynthesis: null,
     });
 
+    const expectedBunnyPool = [
+      './assets/audio/voice/win_bunny.mp3',
+      './assets/audio/voice/win_bunny_2.mp3',
+      './assets/audio/voice/win_generic.mp3',
+      './assets/audio/voice/win_cheer_1.mp3',
+      './assets/audio/voice/win_cheer_2.mp3',
+      './assets/audio/voice/win_cheer_3.mp3',
+      './assets/audio/voice/win_cheer_4.mp3',
+      './assets/audio/voice/win_cheer_5.mp3',
+      './assets/audio/voice/win_cheer_6.mp3',
+    ].sort();
+
+    // Verify all 4 characters expose a 9-clip pool
+    for (const charId of ['bunny', 'dino', 'astronaut', 'numberblock']) {
+      assert.equal(engine._getWinVoicePool(charId).length, 9, `Expected 9-clip win pool for ${charId}`);
+    }
+
     const outcomes = [];
-    for (let i = 0; i < 12; i += 1) {
+    for (let i = 0; i < 18; i += 1) {
       const beforeLog = audioMock.playLog.length;
       const beforeOsc = ctxMock.oscillators.length;
       await engine.playWinCelebration('bunny', 'london');
       assert.ok(ctxMock.oscillators.length > beforeOsc, `Win ${i} must always play a victory fanfare`);
       const playedSrc = audioMock.playLog.length > beforeLog ? audioMock.playLog.at(-1).src : null;
+      assert.notEqual(playedSrc, null, `Win ${i} must not draw null in 9-clip M2 pool`);
       outcomes.push(playedSrc);
     }
 
+    // First full bag of 9 plays every clip exactly once (0 repeats, 0 nulls)
+    const firstBag = outcomes.slice(0, 9);
+    assert.equal(new Set(firstBag).size, 9, 'Expected 9 unique clips across first 9 Bunny wins');
+    assert.deepEqual([...firstBag].sort(), expectedBunnyPool);
+
+    // Second full bag of 9 also plays every clip exactly once, with 0 consecutive repeats across all 18 wins
+    const secondBag = outcomes.slice(9, 18);
+    assert.deepEqual([...secondBag].sort(), expectedBunnyPool);
     for (let i = 1; i < outcomes.length; i += 1) {
       assert.notEqual(
         outcomes[i],
@@ -1502,12 +1595,9 @@ describe('SoundEngine shuffle-bag variety & multi-variation SFX', () => {
         `Consecutive win ${i} repeated "${String(outcomes[i])}"`
       );
     }
-    assert.ok(outcomes.includes('./assets/audio/voice/win_bunny.mp3'));
-    assert.ok(outcomes.includes('./assets/audio/voice/win_generic.mp3'));
-    assert.ok(outcomes.includes(null), 'Expected fanfare-only celebration in 3-item Track B pool');
   });
 
-  it('playGoFeedback, playClear, playUiPop, playNextLevel, world-tinted playTap, and all SFX variants synthesize cleanly', async () => {
+  it('playGoFeedback (4-clip), speakPressGo (3-clip), playClear, playUiPop, playNextLevel, world-tinted playTap, and all SFX variants work cleanly', async () => {
     const audioMock = createMockAudioClass({ mode: 'auto-end' });
     const ctxMock = createMockAudioContextClass({ initialState: 'running' });
     const engine = new SoundEngine({
@@ -1516,7 +1606,7 @@ describe('SoundEngine shuffle-bag variety & multi-variation SFX', () => {
       speechSynthesis: null,
     });
 
-    // Exercise all 5 win fanfares, 4 boings, and 3 GO chimes across multiple cycles
+    // Exercise all 5 win fanfares and 4 boings across multiple cycles
     for (let i = 0; i < 10; i += 1) {
       const oscBefore = ctxMock.oscillators.length;
       engine.playWin();
@@ -1527,11 +1617,42 @@ describe('SoundEngine shuffle-bag variety & multi-variation SFX', () => {
       engine.playBoing();
       assert.ok(ctxMock.oscillators.length > oscBefore);
     }
-    for (let i = 0; i < 6; i += 1) {
+
+    // Exercise 4-clip GO pool across 8 draws (2 full bags, 0 consecutive repeats)
+    const expectedGoPool = [
+      './assets/audio/voice/action_go.mp3',
+      './assets/audio/voice/action_go_2.mp3',
+      './assets/audio/voice/action_go_3.mp3',
+      './assets/audio/voice/action_go_4.mp3',
+    ].sort();
+    const goPlayed = [];
+    for (let i = 0; i < 8; i += 1) {
       const oscBefore = ctxMock.oscillators.length;
       await engine.playGoFeedback();
       assert.ok(ctxMock.oscillators.length > oscBefore);
-      assert.equal(audioMock.playLog.at(-1).src, './assets/audio/voice/action_go.mp3');
+      goPlayed.push(audioMock.playLog.at(-1).src);
+    }
+    assert.deepEqual([...goPlayed.slice(0, 4)].sort(), expectedGoPool);
+    assert.deepEqual([...goPlayed.slice(4, 8)].sort(), expectedGoPool);
+    for (let i = 1; i < goPlayed.length; i += 1) {
+      assert.notEqual(goPlayed[i], goPlayed[i - 1], `Consecutive GO draw ${i} repeated`);
+    }
+
+    // Exercise 3-clip press-go pool across 6 draws (2 full bags, 0 consecutive repeats)
+    const expectedPressGoPool = [
+      './assets/audio/voice/prompt_press_go.mp3',
+      './assets/audio/voice/prompt_press_go_2.mp3',
+      './assets/audio/voice/prompt_press_go_3.mp3',
+    ].sort();
+    const pressGoPlayed = [];
+    for (let i = 0; i < 6; i += 1) {
+      await engine.speakPressGo({ interrupt: true });
+      pressGoPlayed.push(audioMock.playLog.at(-1).src);
+    }
+    assert.deepEqual([...pressGoPlayed.slice(0, 3)].sort(), expectedPressGoPool);
+    assert.deepEqual([...pressGoPlayed.slice(3, 6)].sort(), expectedPressGoPool);
+    for (let i = 1; i < pressGoPlayed.length; i += 1) {
+      assert.notEqual(pressGoPlayed[i], pressGoPlayed[i - 1], `Consecutive press-go draw ${i} repeated`);
     }
 
     // Distinct playClear, playUiPop, playNextLevel, and world-tinted playTap

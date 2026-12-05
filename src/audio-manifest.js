@@ -1,6 +1,6 @@
 /**
  * Canonical audio manifest for Little Steps Maze.
- * Defines all 29 spoken voice clips (ages 3-4 toddler-friendly scripts),
+ * Defines all 49 spoken voice clips (ages 3-4 toddler-friendly scripts),
  * 4 optional ElevenLabs SFX prompts, and ElevenLabs TTS/SFX configuration.
  *
  * All asset paths are strictly relative (`./assets/audio/...`) so they work
@@ -171,6 +171,118 @@ export const VOICE_CLIPS = Object.freeze({
     file: './assets/audio/voice/world_north_pole.mp3',
     category: 'world',
     text: "Ho, ho, ho! Welcome to Santa's North Pole!",
+  }),
+
+  // General Win Cheers (6)
+  win_cheer_1: Object.freeze({
+    file: './assets/audio/voice/win_cheer_1.mp3',
+    category: 'win',
+    text: 'Woohoo! Amazing job!',
+  }),
+  win_cheer_2: Object.freeze({
+    file: './assets/audio/voice/win_cheer_2.mp3',
+    category: 'win',
+    text: 'Super duper! You found it!',
+  }),
+  win_cheer_3: Object.freeze({
+    file: './assets/audio/voice/win_cheer_3.mp3',
+    category: 'win',
+    text: 'Hooray! What a smart path!',
+  }),
+  win_cheer_4: Object.freeze({
+    file: './assets/audio/voice/win_cheer_4.mp3',
+    category: 'win',
+    text: 'Awesome! High five!',
+  }),
+  win_cheer_5: Object.freeze({
+    file: './assets/audio/voice/win_cheer_5.mp3',
+    category: 'win',
+    text: "You're a maze superstar!",
+  }),
+  win_cheer_6: Object.freeze({
+    file: './assets/audio/voice/win_cheer_6.mp3',
+    category: 'win',
+    text: 'Way to go, friend! Yay!',
+  }),
+
+  // Extra Character Wins (4)
+  win_bunny_2: Object.freeze({
+    file: './assets/audio/voice/win_bunny_2.mp3',
+    category: 'win',
+    text: 'Crunch, crunch! Happy bunny!',
+  }),
+  win_dino_2: Object.freeze({
+    file: './assets/audio/voice/win_dino_2.mp3',
+    category: 'win',
+    text: 'Stomp, stomp! Dino loves the egg!',
+  }),
+  win_astronaut_2: Object.freeze({
+    file: './assets/audio/voice/win_astronaut_2.mp3',
+    category: 'win',
+    text: 'Sparkle, sparkle! Space star!',
+  }),
+  win_numberblock_2: Object.freeze({
+    file: './assets/audio/voice/win_numberblock_2.mp3',
+    category: 'win',
+    text: 'Ta-da! Shiny crown for Numberblock!',
+  }),
+
+  // GO! Exclamations (3)
+  action_go_2: Object.freeze({
+    file: './assets/audio/voice/action_go_2.mp3',
+    category: 'action',
+    text: 'Off we go!',
+  }),
+  action_go_3: Object.freeze({
+    file: './assets/audio/voice/action_go_3.mp3',
+    category: 'action',
+    text: "Let's go!",
+  }),
+  action_go_4: Object.freeze({
+    file: './assets/audio/voice/action_go_4.mp3',
+    category: 'action',
+    text: 'Zoom, zoom!',
+  }),
+
+  // Wall Bonk Variations (3)
+  bonk_wall_2: Object.freeze({
+    file: './assets/audio/voice/bonk_wall_2.mp3',
+    category: 'bonk',
+    text: 'Whoopsie! Bumpy wall! Try again!',
+  }),
+  bonk_wall_3: Object.freeze({
+    file: './assets/audio/voice/bonk_wall_3.mp3',
+    category: 'bonk',
+    text: "Uh-oh! Bonk! You've got this!",
+  }),
+  bonk_wall_4: Object.freeze({
+    file: './assets/audio/voice/bonk_wall_4.mp3',
+    category: 'bonk',
+    text: "Boing! Let's go a different way!",
+  }),
+
+  // Short Bonk Variations (2)
+  bonk_short_2: Object.freeze({
+    file: './assets/audio/voice/bonk_short_2.mp3',
+    category: 'bonk',
+    text: 'So close! One more try!',
+  }),
+  bonk_short_3: Object.freeze({
+    file: './assets/audio/voice/bonk_short_3.mp3',
+    category: 'bonk',
+    text: "Good try! Let's try again!",
+  }),
+
+  // Press Go Prompt Variations (2)
+  prompt_press_go_2: Object.freeze({
+    file: './assets/audio/voice/prompt_press_go_2.mp3',
+    category: 'prompt',
+    text: 'Ready! Tap Go!',
+  }),
+  prompt_press_go_3: Object.freeze({
+    file: './assets/audio/voice/prompt_press_go_3.mp3',
+    category: 'prompt',
+    text: 'Now press the green Go button!',
   }),
 });
 
