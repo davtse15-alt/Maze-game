@@ -406,14 +406,96 @@ function parseLevel(rows, worldId) {
 }
 
 /**
+ * Carve 1..maxBranches short dead-end fork branches off interior cells of `mainPath`.
+ * Every newly carved cell must touch ONLY its single parent cell (`openNeighbors === 1`),
+ * guaranteeing zero loops, zero shortcuts, and a unique shortest path from start to goal.
+ */
+function carveDeadEndBranches(grid, mainPath, { maxBranches = 3, maxBranchLen = 2 } = {}) {
+  const height = grid.length;
+  const width = grid[0].length;
+  if (!Array.isArray(mainPath) || mainPath.length < 3) return 0;
+
+  // Candidate fork origins: start + interior corridor cells (never the goal tile itself)
+  const origins = mainPath.slice(0, mainPath.length - 1).slice();
+  // Shuffle origins so forks appear in varied spots along the route
+  for (let i = origins.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [origins[i], origins[j]] = [origins[j], origins[i]];
+  }
+
+  let branchesCarved = 0;
+
+  for (const origin of origins) {
+    if (branchesCarved >= maxBranches) break;
+
+    const shuffledDirs = DIRS.slice();
+    for (let i = shuffledDirs.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffledDirs[i], shuffledDirs[j]] = [shuffledDirs[j], shuffledDirs[i]];
+    }
+
+    const firstDir = shuffledDirs.find((d) => {
+      const nr = origin.r + d.dr;
+      const nc = origin.c + d.dc;
+      if (nr < 0 || nr >= height || nc < 0 || nc >= width) return false;
+      if (grid[nr][nc] === 0) return false;
+      let openNeighbors = 0;
+      for (const nd of DIRS) {
+        const ar = nr + nd.dr;
+        const ac = nc + nd.dc;
+        if (ar >= 0 && ar < height && ac >= 0 && ac < width && grid[ar][ac] === 0) {
+          openNeighbors++;
+        }
+      }
+      return openNeighbors === 1;
+    });
+
+    if (!firstDir) continue;
+
+    let cur = { r: origin.r + firstDir.dr, c: origin.c + firstDir.dc };
+    grid[cur.r][cur.c] = 0;
+    branchesCarved++;
+
+    // Optionally extend the dead end by 1 more tile so it looks like a convincing fork
+    const targetLen = 1 + Math.floor(Math.random() * maxBranchLen);
+    for (let step = 1; step < targetLen; step++) {
+      const nextCandidates = DIRS.filter((d) => {
+        const nr = cur.r + d.dr;
+        const nc = cur.c + d.dc;
+        if (nr < 0 || nr >= height || nc < 0 || nc >= width) return false;
+        if (grid[nr][nc] === 0) return false;
+        let openNeighbors = 0;
+        for (const nd of DIRS) {
+          const ar = nr + nd.dr;
+          const ac = nc + nd.dc;
+          if (ar >= 0 && ar < height && ac >= 0 && ac < width && grid[ar][ac] === 0) {
+            openNeighbors++;
+          }
+        }
+        return openNeighbors === 1;
+      });
+      if (nextCandidates.length === 0) break;
+      const chosen = nextCandidates[Math.floor(Math.random() * nextCandidates.length)];
+      cur = { r: cur.r + chosen.dr, c: cur.c + chosen.dc };
+      grid[cur.r][cur.c] = 0;
+    }
+  }
+
+  return branchesCarved;
+}
+
+/**
  * Procedurally generate a clean, non-self-touching corridor maze
  * with an exact BFS shortest path of `targetMoves` steps (clamped to 2..7).
+ * When `options.withForks` is true (Challenge / hard mode), carves 1–3 short
+ * dead-end fork branches off the main path while preserving a unique shortest path.
  */
 export function generateProceduralMaze(targetMoves, options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const moves = clampTargetMoves(targetMoves);
   const size = moves <= 3 ? 4 : moves <= 5 ? 5 : 6;
   const minTurns = moves <= 2 ? 0 : moves <= 4 ? 1 : 2;
+  const withForks = Boolean(opts.withForks);
   const maxAttempts =
     Number.isInteger(opts.maxAttempts) && opts.maxAttempts >= 0 ? opts.maxAttempts : 250;
   const avoidSig =
@@ -485,6 +567,13 @@ export function generateProceduralMaze(targetMoves, options = {}) {
 
     if (!stuck && turns >= minTurns) {
       const goal = path[path.length - 1];
+      let branchCount = 0;
+      if (withForks) {
+        branchCount = carveDeadEndBranches(grid, path, { maxBranches: 3, maxBranchLen: 2 });
+        if (branchCount < 1) {
+          continue;
+        }
+      }
       const solutionPath = findShortestPathDirs(grid, start, goal);
       if (solutionPath && solutionPath.length === moves) {
         const candidate = {
@@ -495,6 +584,8 @@ export function generateProceduralMaze(targetMoves, options = {}) {
           goal,
           targetMoves: moves,
           solutionPath,
+          hasForks: branchCount > 0,
+          branchCount,
         };
         if (avoidSig && getMazeSignature(candidate) === avoidSig) {
           if (!matchingBackup) matchingBackup = candidate;
@@ -509,6 +600,23 @@ export function generateProceduralMaze(targetMoves, options = {}) {
   const templates = FALLBACK_TEMPLATES[moves] || FALLBACK_TEMPLATES[MIN_MOVES];
   for (const rows of templates) {
     const parsed = parseLevel(rows);
+    if (withForks) {
+      const mainPath = [parsed.start];
+      let r = parsed.start.r;
+      let c = parsed.start.c;
+      for (const dir of parsed.solutionPath) {
+        const d = DIRS.find((entry) => entry.name === dir);
+        r += d.dr;
+        c += d.dc;
+        mainPath.push({ r, c });
+      }
+      const branchCount = carveDeadEndBranches(parsed.grid, mainPath, {
+        maxBranches: 2,
+        maxBranchLen: 2,
+      });
+      parsed.hasForks = branchCount > 0;
+      parsed.branchCount = branchCount;
+    }
     if (!avoidSig || getMazeSignature(parsed) !== avoidSig) {
       return parsed;
     }
@@ -587,7 +695,8 @@ export function getMazeForLevel(levelNumber, difficultyMode = 'auto', options = 
     avoidSignature = getMazeSignature(parseLevel(CURATED_LEVELS[normalizedLevel - 1].rows));
   }
 
-  const maze = generateProceduralMaze(target, { avoidSignature });
+  const withForks = opts.withForks !== undefined ? Boolean(opts.withForks) : mode === 'hard';
+  const maze = generateProceduralMaze(target, { avoidSignature, withForks });
   return {
     ...maze,
     worldId: resolvedWorldId,

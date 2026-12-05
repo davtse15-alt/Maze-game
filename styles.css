@@ -942,12 +942,28 @@ button:focus-visible {
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
 }
 
-.arrow-btn:hover:not(:disabled) {
-  filter: brightness(1.06);
-  transform: translateY(-2px);
+.arrow-btn svg,
+.go-btn svg,
+.mini-btn svg,
+.btn-next-level svg,
+.char-btn svg,
+.world-btn svg,
+.icon-btn svg {
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arrow-btn:hover:not(:disabled) {
+    filter: brightness(1.06);
+    transform: translateY(-2px);
+  }
 }
 
 .arrow-btn:active:not(:disabled),
@@ -1023,13 +1039,19 @@ button:focus-visible {
   gap: 10px;
   box-shadow: 0 8px 0 var(--go-shadow);
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease, opacity 0.2s ease;
 }
 
-.go-btn:hover:not(:disabled) {
-  background: var(--go-bg-hover);
-  transform: translateY(-2px);
-  box-shadow: 0 10px 0 var(--go-shadow);
+@media (hover: hover) and (pointer: fine) {
+  .go-btn:hover:not(:disabled) {
+    background: var(--go-bg-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 0 var(--go-shadow);
+  }
 }
 
 .go-btn:active:not(:disabled),

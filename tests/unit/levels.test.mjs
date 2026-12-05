@@ -505,5 +505,44 @@ describe('getMazeForLevel', () => {
       }
     }
   });
+
+  it('carves genuine dead-end forks in Challenge (hard) mode with tree topology and exact shortest path', () => {
+    for (let i = 0; i < 40; i++) {
+      const maze = getMazeForLevel(1, 'hard');
+      assert.ok(maze.targetMoves === 6 || maze.targetMoves === 7);
+      assert.equal(maze.hasForks, true, `hard maze #${i} must have forks`);
+      assert.ok(maze.branchCount >= 1 && maze.branchCount <= 3);
+      assert.equal(computeShortestPath(maze.grid, maze.start, maze.goal), maze.targetMoves);
+      simulatePath(maze, maze.solutionPath, `hard fork #${i}`);
+
+      // Verify tree topology: edges = vertices - 1 (connected, zero cycles/loops)
+      let openCells = 0;
+      let edgeEndpoints = 0;
+      for (let r = 0; r < maze.height; r++) {
+        for (let c = 0; c < maze.width; c++) {
+          if (maze.grid[r][c] !== 0) continue;
+          openCells++;
+          for (const { dr, dc } of Object.values(DIR_DELTAS)) {
+            const nr = r + dr;
+            const nc = c + dc;
+            if (nr >= 0 && nr < maze.height && nc >= 0 && nc < maze.width && maze.grid[nr][nc] === 0) {
+              edgeEndpoints++;
+            }
+          }
+        }
+      }
+      const edges = edgeEndpoints / 2;
+      assert.ok(
+        openCells > maze.targetMoves + 1,
+        `hard maze #${i} must have extra dead-end cells beyond main corridor`
+      );
+      assert.equal(
+        edges,
+        openCells - 1,
+        `hard maze #${i} must be an acyclic tree (edges=${edges}, vertices=${openCells})`
+      );
+    }
+  });
 });
+
 

@@ -219,22 +219,47 @@ function syncWorldButtonsUi() {
    Event Binding & Focus-Safe Keyboard Controls (Bug #3)
    ========================================================================== */
 
+function bindInstantTap(el, handler) {
+  if (!el) return;
+  let lastTouchAt = 0;
+
+  el.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+    if (el.disabled) return;
+    e.preventDefault();
+    lastTouchAt = Date.now();
+    try {
+      window.focus();
+    } catch {
+      // Ignore cross-origin focus restrictions
+    }
+    flashButton(el);
+    handler();
+  });
+
+  el.addEventListener('click', () => {
+    if (el.disabled) return;
+    if (Date.now() - lastTouchAt < 500) return;
+    handler();
+  });
+}
+
 function bindEvents() {
   // First-gesture iframe audio unlock (idempotent & non-blocking)
   const unlockAudio = () => sound.unlock();
   window.addEventListener('pointerdown', unlockAudio, { capture: true, passive: true });
   window.addEventListener('keydown', unlockAudio, { capture: true, passive: true });
 
-  // Arrow D-pad buttons
+  // Arrow D-pad buttons (instant touch response on iPad + standard click on desktop)
   dom.arrowButtons.forEach((btn) => {
-    btn.addEventListener('click', () => queueMove(btn.dataset.dir));
+    bindInstantTap(btn, () => queueMove(btn.dataset.dir));
   });
 
   // Planning & execution action buttons
-  dom.btnUndo.addEventListener('click', undoMove);
-  dom.btnClear.addEventListener('click', clearMoves);
-  dom.btnGo.addEventListener('click', runMoves);
-  dom.btnNextLevel.addEventListener('click', advanceLevel);
+  bindInstantTap(dom.btnUndo, undoMove);
+  bindInstantTap(dom.btnClear, clearMoves);
+  bindInstantTap(dom.btnGo, runMoves);
+  bindInstantTap(dom.btnNextLevel, advanceLevel);
 
   // Shuffle / New Maze button (Bug #6: preserves targetMoves in auto mode)
   dom.btnNewMaze.addEventListener('click', () => {
