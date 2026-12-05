@@ -127,8 +127,12 @@ const dom = {
   playerSprite: document.getElementById('player-sprite'),
   confettiCanvas: document.getElementById('confetti-canvas'),
   winOverlay: document.getElementById('win-overlay'),
+  winGraphic: document.getElementById('win-graphic'),
   winTitle: document.getElementById('win-title'),
   btnNextLevel: document.getElementById('btn-next-level'),
+  goalCue: document.getElementById('goal-cue'),
+  cueChar: document.getElementById('cue-char'),
+  cueGoal: document.getElementById('cue-goal'),
   moveSlots: document.getElementById('move-slots'),
   btnUndo: document.getElementById('btn-undo'),
   btnClear: document.getElementById('btn-clear'),
@@ -235,6 +239,7 @@ function bindEvents() {
   // Shuffle / New Maze button (Bug #6: preserves targetMoves in auto mode)
   dom.btnNewMaze.addEventListener('click', () => {
     sound.unlock();
+    sound.playUiPop();
     loadLevel(state.levelNumber, { forceShuffle: true, speakPrompt: true });
   });
 
@@ -249,7 +254,7 @@ function bindEvents() {
     savePersistedState();
     if (nextEnabled) {
       sound.unlock();
-      sound.playTap(2);
+      sound.playTap(2, state.activeWorldId);
     }
   });
 
@@ -392,14 +397,13 @@ function handleSpeakPrompt() {
   if (!state.maze) return;
 
   if (state.phase === 'CELEBRATING') {
-    const char = CHARACTERS[state.characterId];
-    sound.speak(char.voiceWinKey, { interrupt: true });
+    sound.playWinCelebration(state.characterId, state.activeWorldId);
     return;
   }
 
   if (state.phase === 'PLANNING') {
     if (state.moveQueue.length >= state.maze.targetMoves) {
-      sound.speak('prompt_press_go', { interrupt: true });
+      sound.speakPressGo({ interrupt: true });
     } else {
       sound.playLevelPrompt({
         moveCount: state.maze.targetMoves,
@@ -435,6 +439,37 @@ function updateGoalItemMarkup() {
   }
 }
 
+function updatePictorialCues() {
+  const char = CHARACTERS[state.characterId];
+  if (!char) return;
+  const numberValue = state.maze?.targetMoves ?? 3;
+
+  if (dom.cueChar) {
+    dom.cueChar.innerHTML = getSpriteMarkup(state.characterId, {
+      idPrefix: 'cue-char',
+      numberValue,
+    });
+  }
+  if (dom.cueGoal) {
+    dom.cueGoal.innerHTML = getGoalMarkup(state.characterId, {
+      idPrefix: 'cue-goal',
+    });
+  }
+  if (dom.goalCue) {
+    dom.goalCue.setAttribute('aria-label', `Help ${char.name} find the ${char.goalName}`);
+  }
+  if (dom.winGraphic) {
+    const winCharSvg = getSpriteMarkup(state.characterId, {
+      idPrefix: 'win-char',
+      numberValue,
+    });
+    const winGoalSvg = getGoalMarkup(state.characterId, {
+      idPrefix: 'win-goal',
+    });
+    dom.winGraphic.innerHTML = `<span class="win-graphic-icon">${winCharSvg}</span><span class="win-graphic-icon">${winGoalSvg}</span>`;
+  }
+}
+
 function updateTrailFootprintsForCharacter() {
   for (const entry of state.trailEntries) {
     entry.el.innerHTML = getTrailMarkup(state.characterId, entry.dir);
@@ -446,6 +481,7 @@ function selectCharacter(charId) {
   const char = CHARACTERS[charId];
   if (!char) return;
   sound.unlock();
+  sound.playUiPop();
 
   state.characterId = charId;
   applyCharacterVisuals();
@@ -467,6 +503,7 @@ function applyCharacterVisuals() {
   syncCharacterButtonsUi();
   renderPlayerSprite();
   updateGoalItemMarkup();
+  updatePictorialCues();
 }
 
 function resolveActiveWorld(levelNumber) {
@@ -497,7 +534,7 @@ function applyWorldTheme(worldOrId, { updateWalls = false } = {}) {
   state.activeWorldId = world.id;
 
   dom.body.dataset.world = world.id;
-  dom.worldLabel.textContent = `${world.emoji} ${world.name}`;
+  dom.worldLabel.innerHTML = `${world.emoji} <span class="sr-only">${world.name}</span>`;
   dom.worldLabel.title = world.tagline;
   dom.worldBackdrop.innerHTML = getWorldBackdropSvg(world.id);
 
@@ -517,6 +554,7 @@ function selectWorld(worldMode) {
   if (state.phase === 'RUNNING' || state.phase === 'BONK') return;
   if (!VALID_WORLD_MODES.has(worldMode)) return;
   sound.unlock();
+  sound.playUiPop();
 
   const previousWorldId = state.activeWorldId;
   state.worldMode = worldMode;
@@ -657,7 +695,7 @@ function loadLevel(levelNumber, { forceShuffle = false, speakPrompt = true } = {
   applyWorldTheme(resolvedWorld, { updateWalls: false });
   applyCharacterVisuals();
 
-  dom.levelLabel.textContent = `Level ${levelNumber}`;
+  dom.levelLabel.textContent = `🏁 ${levelNumber}`;
   renderBoard();
   renderSlots();
   updateControlsState();
@@ -691,6 +729,7 @@ function loadLevel(levelNumber, { forceShuffle = false, speakPrompt = true } = {
 function advanceLevel() {
   if (state.phase !== 'CELEBRATING' || dom.winOverlay.hidden) return;
   sound.unlock();
+  sound.playNextLevel();
   state.levelNumber += 1;
   loadLevel(state.levelNumber, { forceShuffle: false, speakPrompt: true });
 }
@@ -821,7 +860,7 @@ function queueMove(dir) {
   state.queueToken += 1;
   const qToken = state.queueToken;
 
-  const dirPromise = sound.playDirection(dir, state.moveQueue.length - 1);
+  const dirPromise = sound.playDirection(dir, state.moveQueue.length - 1, state.activeWorldId);
   renderSlots();
   updateControlsState();
   updateStatusPrompt();
@@ -835,7 +874,7 @@ function queueMove(dir) {
         state.phase === 'PLANNING' &&
         state.moveQueue.length === state.maze.targetMoves
       ) {
-        sound.speak('prompt_press_go', { interrupt: false });
+        sound.speakPressGo({ interrupt: false });
       }
     });
   }
@@ -859,7 +898,7 @@ function clearMoves() {
   state.queueToken += 1;
   sound.stopVoice();
   state.moveQueue = [];
-  sound.playUndo();
+  sound.playClear();
   renderSlots();
   updateControlsState();
   updateStatusPrompt();
@@ -879,8 +918,7 @@ async function runMoves() {
   updateControlsState();
   clearTrails();
 
-  sound.playGo();
-  sound.speak('action_go', { interrupt: true });
+  sound.playGoFeedback();
 
   const char = CHARACTERS[state.characterId];
   dom.statusMessage.textContent = `Go, ${char.name}, go!`;

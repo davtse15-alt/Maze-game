@@ -370,7 +370,7 @@ body[data-world] {
   position: relative;
   width: 100%;
   max-width: 560px;
-  height: clamp(64px, 10vw, 98px);
+  height: clamp(52px, 6.8vw, 72px);
   border-radius: 20px;
   overflow: hidden;
   pointer-events: none;
@@ -390,14 +390,14 @@ body[data-world] {
 
 @media (max-height: 760px) {
   .world-backdrop {
-    height: 64px;
+    height: 56px;
     border-radius: 16px;
   }
 }
 
 @media (max-width: 520px) {
   .world-backdrop {
-    height: 58px;
+    height: 48px;
     border-radius: 14px;
   }
 }

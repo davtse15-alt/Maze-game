@@ -1561,6 +1561,69 @@ class TestTier1SubpathAndPlayroom(MazeE2ETestCase):
             img.load()
 
 
+class TestTier1PreReaderLayout(MazeE2ETestCase):
+    def test_pre_reader_layout_removes_instruction_banner_enlarges_maze_and_renders_pictorial_cue(self) -> None:
+        page = self.open_game()
+        page.set_viewport_size({"width": 1280, "height": 800})
+        wait_for_animation_frames(page, 2)
+
+        # 1. No visible .level-banner prose instruction bar; #status-message is visually hidden (.sr-only)
+        self.assertEqual(
+            page.locator(".level-banner").count(),
+            0,
+            "Visual .level-banner instruction bar should be removed",
+        )
+        status_box = get_bounding_box(page, "#status-message")
+        self.assertLessEqual(
+            status_box["width"],
+            2.0,
+            f"#status-message must be visually hidden (.sr-only), got width={status_box['width']}",
+        )
+        self.assertLessEqual(
+            status_box["height"],
+            2.0,
+            f"#status-message must be visually hidden (.sr-only), got height={status_box['height']}",
+        )
+
+        # 2. Larger desktop maze (>= 480px wide on 1280x800)
+        board_box = get_bounding_box(page, "#maze-board")
+        self.assertGreaterEqual(
+            board_box["width"],
+            480.0,
+            f"Expected enlarged desktop maze >= 480px wide, got {board_box['width']:.1f}px",
+        )
+
+        # 3. Pictorial #goal-cue displays character + goal SVGs with zero duplicate SVG IDs across all 4 characters
+        for char_id in CHARACTER_ORDER:
+            page.locator(f"#char-{char_id}").click()
+            wait_for_animation_frames(page, 2)
+
+            cue_box = get_bounding_box(page, "#goal-cue")
+            self.assertGreater(cue_box["width"], 60.0)
+            self.assertGreater(cue_box["height"], 24.0)
+            self.assertGreaterEqual(page.locator("#cue-char svg").count(), 1)
+            self.assertGreaterEqual(page.locator("#cue-goal svg").count(), 1)
+
+            dup_ids = page.evaluate(
+                """() => {
+                    const seen = new Set();
+                    const dups = [];
+                    for (const el of document.querySelectorAll('svg [id]')) {
+                        if (seen.has(el.id)) dups.push(el.id);
+                        seen.add(el.id);
+                    }
+                    return dups;
+                }"""
+            )
+            self.assertEqual(
+                dup_ids,
+                [],
+                f"Duplicate SVG IDs found after selecting {char_id}: {dup_ids}",
+            )
+
+        self.assert_no_runtime_errors()
+
+
 if __name__ == "__main__":
     import unittest
 

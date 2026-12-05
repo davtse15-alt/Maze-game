@@ -1009,8 +1009,31 @@ export function getSpriteMarkup(charId, options = {}) {
   return `<div class="sprite-inner" data-char="${id}"><div class="bonk-stars" aria-hidden="true"><span class="bonk-star bonk-star-1">★</span><span class="bonk-star bonk-star-2">✦</span><span class="bonk-star bonk-star-3">★</span></div>${svg}</div>`;
 }
 
-export function getGoalMarkup(charId) {
+function buildGoalSvg(charId, prefix) {
+  switch (charId) {
+    case 'bunny':
+      return buildBunnyGoal(prefix);
+    case 'dino':
+      return buildDinoGoal(prefix);
+    case 'astronaut':
+      return buildAstronautGoal(prefix);
+    case 'numberblock':
+      return buildNumberblockGoal(prefix);
+    default:
+      return buildBunnyGoal(prefix);
+  }
+}
+
+export function getGoalMarkup(charId, options = {}) {
   const id = resolveCharId(charId);
+  const opts = options && typeof options === 'object' ? options : {};
+  if (typeof opts.idPrefix === 'string') {
+    const cleaned = opts.idPrefix.trim().replace(/[^a-zA-Z0-9_-]/g, '');
+    if (/[a-zA-Z0-9]/.test(cleaned)) {
+      const safePrefix = /^[a-zA-Z]/.test(cleaned) ? cleaned : `g-${cleaned}`;
+      return buildGoalSvg(id, safePrefix);
+    }
+  }
   return CHARACTERS[id].goal;
 }
 

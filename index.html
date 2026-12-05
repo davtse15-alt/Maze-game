@@ -52,19 +52,19 @@
         <nav class="character-picker" aria-label="Choose your friend">
           <button id="char-bunny" type="button" class="char-btn active" data-char="bunny" aria-pressed="true" aria-label="Bunny" title="Bunny">
             <span class="char-preview" data-preview="bunny" aria-hidden="true"></span>
-            <span class="char-label">Bunny</span>
+            <span class="char-label sr-only">Bunny</span>
           </button>
           <button id="char-dino" type="button" class="char-btn" data-char="dino" aria-pressed="false" aria-label="Dino" title="Dino">
             <span class="char-preview" data-preview="dino" aria-hidden="true"></span>
-            <span class="char-label">Dino</span>
+            <span class="char-label sr-only">Dino</span>
           </button>
           <button id="char-astronaut" type="button" class="char-btn" data-char="astronaut" aria-pressed="false" aria-label="Astronaut" title="Astronaut">
             <span class="char-preview" data-preview="astronaut" aria-hidden="true"></span>
-            <span class="char-label">Astro</span>
+            <span class="char-label sr-only">Astro</span>
           </button>
           <button id="char-numberblock" type="button" class="char-btn" data-char="numberblock" aria-pressed="false" aria-label="Numberblock" title="Numberblock">
             <span class="char-preview" data-preview="numberblock" aria-hidden="true"></span>
-            <span class="char-label">Blocks</span>
+            <span class="char-label sr-only">Blocks</span>
           </button>
         </nav>
 
@@ -130,22 +130,14 @@
     <main class="play-area">
       <!-- Left / Top: The Maze Stage -->
       <section class="stage-column" aria-label="Maze board">
-        <div id="world-backdrop" class="world-backdrop" aria-hidden="true"></div>
-
-        <div class="level-banner">
-          <div class="banner-badges">
-            <span id="level-label" class="level-badge">Level 1</span>
-            <span id="world-label" class="world-badge">🎡 London</span>
+        <div class="stage-backdrop-wrap">
+          <div id="world-backdrop" class="world-backdrop" aria-hidden="true"></div>
+          <div class="stage-corner-badges">
+            <span id="level-label" class="level-badge">🏁 1</span>
+            <span id="world-label" class="world-badge">🎡 <span class="sr-only">London</span></span>
           </div>
-          <span id="status-message" class="status-message" role="status" aria-live="polite">Tap 2 arrows, then press GO!</span>
-          <button id="btn-speak" type="button" class="icon-btn speak-btn" title="Hear instructions again" aria-label="Hear instructions again">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 6 7 10H3v4h4l5 4V6z" />
-              <path d="M16 9.5a3.8 3.8 0 0 1 0 5" />
-              <path d="M19 7a7.5 7.5 0 0 1 0 10" />
-            </svg>
-          </button>
         </div>
+        <span id="status-message" class="sr-only" role="status" aria-live="polite">Tap 2 arrows, then press GO!</span>
 
         <div class="maze-frame">
           <div id="maze-board" class="maze-board" role="region" aria-label="Maze grid">
@@ -160,11 +152,12 @@
           <div id="win-overlay" class="win-overlay" hidden role="dialog" aria-modal="false" aria-labelledby="win-title">
             <div class="win-card">
               <div class="win-stars" aria-hidden="true">★ ★ ★</div>
+              <div id="win-graphic" class="win-graphic" aria-hidden="true"></div>
               <h2 id="win-title" class="win-title">Yay! You did it!</h2>
-              <button id="btn-next-level" type="button" class="btn-next-level">
-                Next Maze
-                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <line x1="5" y1="12" x2="19" y2="12" />
+              <button id="btn-next-level" type="button" class="btn-next-level" aria-label="Next Maze" title="Next Maze">
+                <span class="sr-only">Next Maze</span>
+                <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="4" y1="12" x2="19" y2="12" />
                   <polyline points="12 5 19 12 12 19" />
                 </svg>
               </button>
@@ -178,21 +171,35 @@
         <!-- Planned Moves Tray -->
         <div class="plan-panel">
           <div class="plan-header">
-            <span class="plan-title">My Path</span>
+            <div id="goal-cue" class="goal-cue" role="img" aria-label="Help Bunny find the carrot">
+              <span id="cue-char" class="cue-icon" aria-hidden="true"></span>
+              <svg class="cue-arrow" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" y1="12" x2="19" y2="12" />
+                <polyline points="13 6 19 12 13 18" />
+              </svg>
+              <span id="cue-goal" class="cue-icon" aria-hidden="true"></span>
+            </div>
             <div class="plan-actions">
-              <button id="btn-undo" type="button" class="mini-btn" title="Undo last arrow (Backspace)" aria-label="Undo last arrow">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <button id="btn-speak" type="button" class="mini-btn speak-btn" title="Hear instructions again" aria-label="Hear instructions again">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 6 7 10H3v4h4l5 4V6z" />
+                  <path d="M16 9.5a3.8 3.8 0 0 1 0 5" />
+                  <path d="M19 7a7.5 7.5 0 0 1 0 10" />
+                </svg>
+              </button>
+              <button id="btn-undo" type="button" class="mini-btn undo-btn" title="Undo last arrow (Backspace)" aria-label="Undo last arrow">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M9 14 4 9l5-5" />
                   <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
                 </svg>
-                <span>Undo</span>
+                <span class="sr-only">Undo</span>
               </button>
-              <button id="btn-clear" type="button" class="mini-btn" title="Clear all arrows (Escape)" aria-label="Clear all arrows">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <button id="btn-clear" type="button" class="mini-btn clear-btn" title="Clear all arrows (Escape)" aria-label="Clear all arrows">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <line x1="18" y1="6" x2="6" y2="18" />
                   <line x1="6" y1="6" x2="18" y2="18" />
                 </svg>
-                <span>Clear</span>
+                <span class="sr-only">Clear</span>
               </button>
             </div>
           </div>
@@ -230,11 +237,11 @@
             </button>
           </div>
 
-          <button id="btn-go" type="button" class="go-btn" disabled aria-label="Go! Watch character walk">
-            <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true">
-              <polygon points="6 4 20 12 6 20 6 4" />
+          <button id="btn-go" type="button" class="go-btn" disabled aria-label="Go! Watch character walk" title="Go!">
+            <svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor" aria-hidden="true">
+              <polygon points="6 3.5 20.5 12 6 20.5 6 3.5" />
             </svg>
-            <span>GO!</span>
+            <span class="sr-only">GO!</span>
           </button>
         </div>
       </section>

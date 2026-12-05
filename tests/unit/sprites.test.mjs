@@ -308,6 +308,30 @@ test('3. Globally unique prefixed SVG IDs across sprites, goals, trails, live DO
     assert.ok(svgId.startsWith('s--dino7-'), `Leading-hyphen idPrefix must get "s-", got "${svgId}"`);
     assert.match(svgId, /^[a-zA-Z][a-zA-Z0-9_-]*$/, `ID "${svgId}" must start with [a-zA-Z]`);
   }
+
+  // getGoalMarkup(charId, { idPrefix }) generates distinct prefixed IDs for pictorial cues & win graphics
+  for (const charId of EXPECTED_CHARS) {
+    const defaultGoal = getGoalMarkup(charId);
+    const cueGoal = getGoalMarkup(charId, { idPrefix: 'cue-goal' });
+    const winGoal = getGoalMarkup(charId, { idPrefix: 'win-goal' });
+    assertWellFormedSvg(cueGoal, `getGoalMarkup(${charId}, cue-goal)`);
+    assertWellFormedSvg(winGoal, `getGoalMarkup(${charId}, win-goal)`);
+
+    const cueIds = extractIds(cueGoal);
+    const winIds = extractIds(winGoal);
+    assert.ok(cueIds.length > 0, `getGoalMarkup(${charId}, cue-goal) must have defs IDs`);
+    assert.ok(winIds.length > 0, `getGoalMarkup(${charId}, win-goal) must have defs IDs`);
+    for (const svgId of cueIds) {
+      assert.ok(svgId.startsWith('cue-goal-'), `Expected prefix "cue-goal-", got "${svgId}"`);
+    }
+    for (const svgId of winIds) {
+      assert.ok(svgId.startsWith('win-goal-'), `Expected prefix "win-goal-", got "${svgId}"`);
+    }
+    assertNoDuplicateIds(
+      [...extractIds(defaultGoal), ...cueIds, ...winIds],
+      `Combined default + cue + win goal SVGs for "${charId}"`
+    );
+  }
 });
 
 /* ==========================================================================
