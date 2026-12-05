@@ -14,10 +14,11 @@ import {
   getWorldBackdropSvg,
   getWallDecorSvg,
 } from './themes.js';
-import { getMazeForLevel } from './levels.js';
+import { getMazeForLevel, computeShortestPath } from './levels.js';
 import { sound } from './audio.js';
 
 const STORAGE_KEY = 'littleStepsMaze.v1';
+const CHECKPOINT_MIN_MOVES = 5;
 
 const VALID_DIFFICULTIES = new Set(['auto', 'easy', 'medium', 'hard']);
 const VALID_WORLD_MODES = new Set(['auto', ...WORLD_ORDER]);
@@ -107,12 +108,18 @@ const state = {
   stars: DEFAULT_PREFS.stars,
   maze: null,
   playerPos: { r: 0, c: 0 },
+  turnStartPos: { r: 0, c: 0 },
+  remainingMoves: 0,
   moveQueue: [],
   trailEntries: [], // Array of { r, c, dir, el } for resize repositioning (Bug #2)
   phase: 'PLANNING', // 'PLANNING' | 'RUNNING' | 'BONK' | 'CELEBRATING'
   runToken: 0,
   queueToken: 0,
 };
+
+function isCheckpointMode() {
+  return Boolean(state.maze && state.maze.targetMoves >= CHECKPOINT_MIN_MOVES);
+}
 
 const dom = {
   body: document.body,
@@ -483,11 +490,12 @@ function handleSpeakPrompt() {
   }
 
   if (state.phase === 'PLANNING') {
-    if (state.moveQueue.length >= state.maze.targetMoves) {
+    const slotTotal = state.remainingMoves || state.maze.targetMoves;
+    if (state.moveQueue.length >= slotTotal) {
       sound.speakPressGo({ interrupt: true });
     } else {
       sound.playLevelPrompt({
-        moveCount: state.maze.targetMoves,
+        moveCount: slotTotal,
         charId: state.characterId,
         worldId: state.activeWorldId,
         isWorldIntro: false,
@@ -765,6 +773,8 @@ function loadLevel(levelNumber, { forceShuffle = false, speakPrompt = true } = {
   }
 
   state.playerPos = { ...state.maze.start };
+  state.turnStartPos = { ...state.maze.start };
+  state.remainingMoves = state.maze.targetMoves;
 
   const resolvedWorld = resolveActiveWorld(levelNumber);
   const isWorldIntro =
@@ -861,7 +871,7 @@ function renderBoard() {
 }
 
 function renderSlots() {
-  const total = state.maze.targetMoves;
+  const total = state.remainingMoves || state.maze.targetMoves;
   const nextIndex = state.phase === 'PLANNING' ? state.moveQueue.length : -1;
   dom.moveSlots.innerHTML = '';
 
@@ -890,9 +900,10 @@ function renderSlots() {
 }
 
 function updateControlsState() {
+  const slotTotal = state.remainingMoves || state.maze.targetMoves;
   const isPlanning = state.phase === 'PLANNING';
   const isBusy = state.phase === 'RUNNING' || state.phase === 'BONK';
-  const isFull = state.moveQueue.length >= state.maze.targetMoves;
+  const isFull = state.moveQueue.length >= slotTotal;
   const hasMoves = state.moveQueue.length > 0;
 
   dom.arrowButtons.forEach((btn) => {
@@ -914,9 +925,10 @@ function updateControlsState() {
 }
 
 function updateStatusPrompt() {
-  const remaining = state.maze.targetMoves - state.moveQueue.length;
+  const slotTotal = state.remainingMoves || state.maze.targetMoves;
+  const remaining = slotTotal - state.moveQueue.length;
   const char = CHARACTERS[state.characterId];
-  if (remaining === state.maze.targetMoves) {
+  if (remaining === slotTotal) {
     dom.statusMessage.textContent = `Tap ${remaining} arrows to help ${char.name} find the ${char.goalName}!`;
   } else if (remaining > 1) {
     dom.statusMessage.textContent = `${remaining} more arrows, then press GO!`;
@@ -932,9 +944,10 @@ function updateStatusPrompt() {
    ========================================================================== */
 
 function queueMove(dir) {
+  const slotTotal = state.remainingMoves || state.maze.targetMoves;
   if (!DIR_DELTAS[dir]) return;
   if (state.phase !== 'PLANNING') return;
-  if (state.moveQueue.length >= state.maze.targetMoves) return;
+  if (state.moveQueue.length >= slotTotal) return;
 
   sound.unlock();
   state.moveQueue.push(dir);
@@ -947,13 +960,13 @@ function queueMove(dir) {
   updateStatusPrompt();
 
   // Gently prompt "Press GO!" after the final direction finishes speaking
-  if (state.moveQueue.length === state.maze.targetMoves) {
+  if (state.moveQueue.length === slotTotal) {
     Promise.resolve(dirPromise).then((played) => {
       if (
         played &&
         qToken === state.queueToken &&
         state.phase === 'PLANNING' &&
-        state.moveQueue.length === state.maze.targetMoves
+        state.moveQueue.length === slotTotal
       ) {
         sound.speakPressGo({ interrupt: false });
       }
@@ -997,7 +1010,12 @@ async function runMoves() {
   state.queueToken += 1;
   state.phase = 'RUNNING';
   updateControlsState();
-  clearTrails();
+
+  const checkpointMode = isCheckpointMode();
+  if (!checkpointMode) {
+    clearTrails();
+  }
+  const trailCountBeforeTurn = state.trailEntries.length;
 
   sound.playGoFeedback();
 
@@ -1033,7 +1051,8 @@ async function runMoves() {
         delta,
         slotEl,
         'wall',
-        'Boing! Oops, a wall! Let’s try again!'
+        'Boing! Oops, a wall! Let’s try again!',
+        trailCountBeforeTurn
       );
       return;
     }
@@ -1058,17 +1077,33 @@ async function runMoves() {
     }
   }
 
-  // Finished queued moves without reaching the goal
+  // On longer mazes (5+ moves), stop happily in place and continue from this checkpoint!
+  if (checkpointMode) {
+    state.turnStartPos = { ...state.playerPos };
+    const dist = computeShortestPath(state.maze.grid, state.playerPos, state.maze.goal);
+    state.remainingMoves = dist > 0 ? dist : state.remainingMoves;
+    dom.playerSprite.dataset.state = 'idle';
+    state.moveQueue = [];
+    state.phase = 'PLANNING';
+    sound.playUiPop();
+    renderSlots();
+    updateControlsState();
+    updateStatusPrompt();
+    return;
+  }
+
+  // Short mazes (2–4 moves): finished queued moves without reaching the goal -> reset to start
   await handleBonk(
     token,
     null,
     null,
     'short',
-    'Almost there! Let’s try again from the start!'
+    'Almost there! Let’s try again from the start!',
+    0
   );
 }
 
-async function handleBonk(token, wallDelta, failedSlotEl, reason, message) {
+async function handleBonk(token, wallDelta, failedSlotEl, reason, message, trailCountBeforeTurn = 0) {
   if (token !== state.runToken) return;
 
   state.phase = 'BONK';
@@ -1094,15 +1129,25 @@ async function handleBonk(token, wallDelta, failedSlotEl, reason, message) {
   await sleep(820);
   if (token !== state.runToken) return;
 
-  // Bug #5 Fix: Instant non-wall-clipping snap to start + M1 hop/poof reset animation
-  const defaultFacing = getDefaultFacing(state.maze);
-  state.playerPos = { ...state.maze.start };
+  // Return to last checkpoint on longer mazes (5+ moves), or start on shorter mazes (2–4 moves)
+  const resetTarget = isCheckpointMode() ? state.turnStartPos : state.maze.start;
+  const defaultFacing =
+    state.maze.goal.c < resetTarget.c ? 'left' : 'right';
+  state.playerPos = { ...resetTarget };
   dom.playerSprite.classList.remove('bonk-nudge');
   dom.playerSprite.dataset.facing = defaultFacing;
   dom.playerSprite.dataset.dir = defaultFacing;
   dom.playerSprite.dataset.state = 'resetting';
   positionSpriteAt(state.playerPos.r, state.playerPos.c, true);
-  clearTrails();
+
+  if (isCheckpointMode()) {
+    while (state.trailEntries.length > trailCountBeforeTurn) {
+      const removed = state.trailEntries.pop();
+      removed?.el?.remove();
+    }
+  } else {
+    clearTrails();
+  }
 
   await sleep(500);
   if (token !== state.runToken) return;
